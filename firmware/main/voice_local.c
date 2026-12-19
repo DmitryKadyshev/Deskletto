@@ -329,7 +329,7 @@ bool voice_finish(void) {
 static bool start_recording(void) {
     if (!standalone_mcp_enabled() || device_speech_busy() || !claim(RECORD)) return false;
     if (voice_config()->stt_off) {
-        bubble_raw(BUB_STOP,ui_local("STT is off","STT выключено"),3.f);
+        bubble_raw(BUB_STOP,str(STR_STT_IS_OFF),3.f);
         publish("stt_disabled",NULL);
         transition(IDLE);
         return true;

@@ -24,7 +24,7 @@ static void draw_live_recording(const face_t *f, scene_t *s) {
     const uint32_t mint = 0x62E5C8, ink = 0x15171B;
     sc_rbox(s, 240, 414, 170, 25, 25, 0, mint, 1);
     sc_icon(s, ICON_MIC, 104, 414, 30, ink, 1);
-    sc_label(s, TXT_ACTION, ui_local("Listening","Слушаю"), 130, 414, -1, ink, 1);
+    sc_label(s, TXT_ACTION, str(STR_LISTENING), 130, 414, -1, ink, 1);
     // Level bars stay visible in silence; only measured microphone energy moves them.
     static const float weights[] = {.45f, .7f, .9f, 1.f, .9f, .7f, .45f};
     float level = f->mic_level;
@@ -40,14 +40,14 @@ static void draw_live_status(const face_t *f, scene_t *s) {
     if (!f->mascot_skin || !f->bub_icon) sc_label(s, TXT_ACTION, "GPT Live", 240, 36, 0, gold, 1);
     if (f->live_ready && f->live_mic) draw_live_recording(f, s);
     else {
-        const char *status = !f->live_ready ? ui_local("Connecting","Подключаюсь") : ui_local("Microphone unavailable","Микрофон недоступен");
+        const char *status = !f->live_ready ? str(STR_CONNECTING) : str(STR_MICROPHONE_UNAVAILABLE);
         int icon = !f->live_ready ? ICON_PLUG :
                    f->mode == MODE_SPEAKING ? ICON_AUDIO_LINES : ICON_BRAIN;
         float left = 240 - (label_width(TXT_ACTION, status) + 42) * .5f;
         sc_icon(s, icon, left + 15, 414, 30, gold, 1);
         sc_label(s, TXT_ACTION, status, left + 42, 414, -1, gold, 1);
     }
-    sc_label(s, TXT_ACTION, ui_local("KEY to end","Кнопка: завершить"), 240, 452, 0, ink, .8f);
+    sc_label(s, TXT_ACTION, str(STR_KEY_TO_END), 240, 452, 0, ink, .8f);
 }
 
 static void draw_menu_screen(face_t *f, scene_t *s) {
@@ -244,29 +244,29 @@ static void draw_event_overlay(face_t *f, scene_t *s) {
 
 static void draw_reset_prompt(scene_t *s,int step) {
     const uint32_t warn=0xFFBD78;
-    sc_label(s,TXT_PAGE_BODY,ui_local("Factory reset","Сброс настроек"),240,112,0,warn,1);
-    sc_label(s,TXT_ACTION,ui_local("Erase Wi-Fi, keys and settings?", "Удалить сети, ключи и настройки?"),240,176,0,0xFFFFFF,1);
+    sc_label(s,TXT_PAGE_BODY,str(STR_FACTORY_RESET),240,112,0,warn,1);
+    sc_label(s,TXT_ACTION,str(STR_ERASE_CONFIRM),240,176,0,0xFFFFFF,1);
     if (step<=RESET_FIVE) {
         char line[48];
-        snprintf(line,sizeof line,ui_local("Hold BOOT + KEY · %d","Держите BOOT + KEY · %d"),step);
+        snprintf(line,sizeof line,str(STR_RESET_COUNTDOWN),step);
         sc_label(s,TXT_CHOICE,line,240,254,0,warn,1);
-        sc_label(s,TXT_ACTION,ui_local("Release to cancel","Отпустите для отмены"),240,332,0,0xBBD8D5,1);
+        sc_label(s,TXT_ACTION,str(STR_RELEASE_TO_CANCEL),240,332,0,0xBBD8D5,1);
         return;
     }
-    const char *prompt=step==RESET_RELEASE ? ui_local("Release both buttons","Отпустите обе кнопки") :
-        ui_local("Hold KEY for 2 seconds","Держите KEY 2 секунды");
+    const char *prompt=step==RESET_RELEASE ? str(STR_RELEASE_BOTH_BUTTONS) :
+        str(STR_RESET_HOLD);
     sc_label(s,TXT_CHOICE,prompt,240,254,0,warn,1);
-    sc_label(s,TXT_ACTION,ui_local("BOOT cancels · 15 s","BOOT — отмена · 15 с"),240,332,0,0xBBD8D5,1);
+    sc_label(s,TXT_ACTION,str(STR_RESET_CANCEL),240,332,0,0xBBD8D5,1);
 }
 
 static void draw_owner_prompt(scene_t *s,int code) {
     char digits[16];
     snprintf(digits,sizeof digits,"%06d",code);
-    sc_label(s,TXT_PAGE_BODY,ui_local("Owner setup","Владелец"),240,112,0,0xFFBD78,1);
-    sc_label(s,TXT_ACTION,ui_local("Check code on phone","Сверьте код на телефоне"),240,176,0,0xFFFFFF,1);
+    sc_label(s,TXT_PAGE_BODY,str(STR_OWNER_SETUP),240,112,0,0xFFBD78,1);
+    sc_label(s,TXT_ACTION,str(STR_CHECK_CODE_ON_PHONE),240,176,0,0xFFFFFF,1);
     sc_label(s,TXT_PAGE_BODY,digits,240,240,0,0x62E5C8,1);
-    sc_label(s,TXT_ACTION,ui_local("Hold KEY for 1 second","Держите KEY 1 секунду"),240,310,0,0xFFFFFF,1);
-    sc_label(s,TXT_ACTION,ui_local("BOOT cancels","BOOT — отмена"),240,356,0,0xBBD8D5,1);
+    sc_label(s,TXT_ACTION,str(STR_PAIR_HOLD),240,310,0,0xFFFFFF,1);
+    sc_label(s,TXT_ACTION,str(STR_BOOT_CANCELS),240,356,0,0xBBD8D5,1);
 }
 
 static void draw_agent_progress(face_t *f, scene_t *s) {

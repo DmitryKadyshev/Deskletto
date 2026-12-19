@@ -124,7 +124,7 @@ def compiler_inputs(build, entries):
 
 
 def owned_source(path):
-    return path.is_relative_to(ROOT / "firmware/main") or path.is_relative_to(ROOT / "firmware/components")
+    return any(path.is_relative_to(ROOT / folder) for folder in ("firmware/main", "firmware/components", "resources/locales"))
 
 
 def selected_compile_commands(build, components):

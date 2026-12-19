@@ -25,11 +25,11 @@ bool speech_key(uint8_t *key,const char *text,const char *language,const voice_c
     return !mbedtls_sha256(data,used,key,0);
 }
 
-bool phrase_file(phrase_file_t *file,unsigned slot,bool ru,const voice_config_t *v) {
+bool phrase_file(phrase_file_t *file,unsigned slot,ui_language_t locale,const voice_config_t *v) {
     char name[13];
-    if (!phrase_name(slot,ru,name)) return false;
+    if (!phrase_name(slot,locale,name)) return false;
     snprintf(file->path,sizeof file->path,CACHE_DIR "/%s",name);
-    return speech_key(file->key,phrase_text(slot,ru),ru?"ru":"en",v);
+    return speech_key(file->key,phrase_text(slot,locale),ui_language_code(locale),v);
 }
 
 static bool exact_read(void *dst,UINT bytes) {

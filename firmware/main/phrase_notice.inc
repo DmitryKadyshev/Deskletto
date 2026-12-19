@@ -8,7 +8,8 @@ const char *phrase_notice_result(unsigned event) {
 }
 
 static struct {
-    bool active,shown,ru,silent,preview;
+    bool active,shown,silent,preview;
+    ui_language_t locale;
     phrase_event_t event;
     unsigned previous[PH_EVENTS];
     int64_t since;
@@ -22,7 +23,7 @@ static void report_notice(const char *result) {
 
 static unsigned open_variant(int slot) {
     phrase_file_t file;
-    if (!phrase_file(&file,slot,notice.ru,voice_config())) return 0;
+    if (!phrase_file(&file,slot,notice.locale,voice_config())) return 0;
     return phrase_open(&file);
 }
 
@@ -67,7 +68,7 @@ static bool begin_slot(phrase_event_t event,bool sound,int slot) {
     if (occupied) { transition(IDLE); return false; }
     notice.active=true;
     notice.event=event;
-    notice.ru=ui_language()==UI_LANG_RU;
+    notice.locale=ui_language();
     notice.shown=notice.silent=notice.success=notice.done=false;
     notice.preview=slot>=0;
     notice.slot=notice.preview ? slot : phrase_choose(event,0,(int)notice.previous[event]-1,esp_random());
@@ -87,7 +88,7 @@ bool notice_begin(phrase_event_t event,bool sound) {
 
 static bool display_notice(unsigned elapsed,int duration,bool done) {
     int slot=notice.slot;
-    const char *text=notice.shown ? NULL : phrase_text(slot,notice.ru);
+    const char *text=notice.shown ? NULL : phrase_text(slot,notice.locale);
     int emotion=face_emotion_from_name(phrase_entry(slot)->emotion);
     if (!face_notice_tick(&g_face,text,emotion,elapsed,duration)) return false;
     if (!notice.shown && !notice.preview) notice_presented(notice.event);

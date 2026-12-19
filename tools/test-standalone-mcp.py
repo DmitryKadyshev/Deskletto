@@ -37,8 +37,10 @@ def main():
         flags = [os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                  "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                  "-DCJSON_NESTING_LIMIT=16", *INCLUDES, f"-I{json}"]
+        catalog = ["firmware/components/i18n/phrases.c", "firmware/components/i18n/ui_text.c"]
         phrases = str(Path(temporary) / "phrases-test")
-        subprocess.run([*flags, "firmware/components/i18n/phrases.c", "tests/phrases_test.c", "-o", phrases], cwd=ROOT, check=True)
+        subprocess.run([*flags, *catalog, "tests/phrases_test.c", "firmware/components/renderer/font.c",
+                        "firmware/components/renderer/font_data.c", "-lm", "-o", phrases], cwd=ROOT, check=True)
         subprocess.run([phrases], cwd=ROOT, check=True)
         sources = ["tests/mcp_rpc_test.c", "firmware/components/mcp/mcp_json.c", "firmware/components/mcp/mcp_rpc.c",
                    "firmware/components/mcp/mcp_tools.c", "firmware/components/mcp/mcp_http.c", str(json / "cJSON.c")]
@@ -60,13 +62,13 @@ def main():
         subprocess.run([agent_exe], cwd=ROOT, check=True)
         local = native_source(temporary, "voice_local", "voice_local_test", "/* PRODUCTION_VOICE_LOCAL */")
         local_exe = str(Path(temporary) / "voice-local-test")
-        subprocess.run([*flags, "-Itests", local, "firmware/components/i18n/phrases.c", "firmware/components/audio/ima_adpcm.c", str(json / "cJSON.c"),
+        subprocess.run([*flags, "-Itests", local, *catalog, "firmware/components/audio/ima_adpcm.c", str(json / "cJSON.c"),
                         "-lm", "-o", local_exe], cwd=ROOT, check=True)
         subprocess.run([local_exe], cwd=ROOT, check=True)
         sd = native_source(temporary, "storage_sd", "storage_test", "/* PRODUCTION_STORAGE */")
         Path(sd).write_text(Path(sd).read_text().replace("/* PRODUCTION_VOICE */", production_body("voice_http") + "\n" + production_body("phrase_job")))
         sd_exe = str(Path(temporary) / "sd-test")
-        subprocess.run([*flags, "-Itests", "-Itests/settings_stubs", sd, "firmware/components/i18n/phrases.c", "-lcrypto", "firmware/components/audio/ima_adpcm.c", "firmware/components/mcp/mcp_json.c", str(json / "cJSON.c"), "-lm", "-o", sd_exe], cwd=ROOT, check=True)
+        subprocess.run([*flags, "-Itests", "-Itests/settings_stubs", sd, *catalog, "-lcrypto", "firmware/components/audio/ima_adpcm.c", "firmware/components/mcp/mcp_json.c", str(json / "cJSON.c"), "-lm", "-o", sd_exe], cwd=ROOT, check=True)
         subprocess.run([sd_exe], cwd=temporary, check=True)
         voice = native_source(temporary, "voice_config", "voice_config_test", "/* PRODUCTION_VOICE_CONFIG */")
         voice_exe = str(Path(temporary) / "voice-config-test")

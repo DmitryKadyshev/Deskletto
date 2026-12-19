@@ -103,7 +103,7 @@ static void status_tick(void) {
     int shown = g_face.bub_icon;
     face_unlock();
     bool elsewhere = other_activity_status(shown, &icon, &text);
-    int key = icon * 64 + text + 1 + (int)ui_language()*4096;
+    int key = (icon + (int)ui_language() * BUB_COUNT) * (STR_COUNT + 1) + text + 1;
     if (key == s_status_key && (icon == BUB_NONE || shown == icon)) {
         if (!shown && s_next_bubble.icon) {
             bubble((bubble_icon_t)s_next_bubble.icon, s_next_bubble.text, s_next_bubble.seconds);
@@ -280,7 +280,7 @@ static void confirm_reset(int *shown, bool drained) {
     *shown=0;
     if (factory_reset()!=ESP_OK) {
         standalone_mcp_pause(false);
-        bubble_raw(BUB_ERROR,ui_local("Reset failed","Ошибка сброса"),4.f);
+        bubble_raw(BUB_ERROR,str(STR_RESET_FAILED),4.f);
     }
 }
 

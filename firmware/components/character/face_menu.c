@@ -272,7 +272,7 @@ static void draw_navigation(scene_t *s, const face_menu_t *m, float k) {
         draw_tile(s, t, tk, m->pressed == links[i].row, m->pressed_t, COL_TILE);
         const char *agent = "MCP";
         const char *label = links[i].row == MENU_AGENT ? agent :
-            links[i].row == MENU_GUIDE ? ui_local("Guide","Помощь") : ui_local("Status","Статус");
+            links[i].row == MENU_GUIDE ? str(STR_GUIDE) : str(STR_STATUS);
         float width = 32 + 12 + label_width(TXT_CHOICE, label);
         float left = t->cx - width * .5f;
         sc_icon(s, links[i].icon, left + 16, t->cy, 32, links[i].color, a);
@@ -290,26 +290,26 @@ static void draw_languages(scene_t *s, float y) {
 }
 
 static void draw_display_settings(scene_t *s, const face_menu_t *m) {
-    const char *modes[] = {ui_local("Automatic","Автоматически"), ui_local("Wake on activity","При активности"),
-                           ui_local("Always on","Всегда включён"),ui_local("Desktop","Настольный")};
+    const char *modes[] = {str(STR_AUTOMATIC), str(STR_WAKE_ON_ACTIVITY),
+                           str(STR_ALWAYS_ON),str(STR_DESKTOP)};
     char timeout[32], idle[32];
-    if(m->display_timeout) snprintf(timeout,sizeof timeout,"%d %s",m->display_timeout,ui_local("sec","сек"));
-    else snprintf(timeout,sizeof timeout,"%s",ui_local("Never","Никогда"));
+    if(m->display_timeout) snprintf(timeout,sizeof timeout,"%d %s",m->display_timeout,str(STR_SEC));
+    else snprintf(timeout,sizeof timeout,"%s",str(STR_NEVER));
     snprintf(idle,sizeof idle,"%d%%",m->idle_brightness);
     const char *mode=modes[m->display_mode>=0&&m->display_mode<4?m->display_mode:1];
-    const char *labels[]={ui_local("Mode","Режим"),ui_local("Screen timeout","Тайм-аут экрана"),
-        ui_local("Idle brightness","Яркость покоя"),ui_local("Language","Язык"),ui_local("Offline mode","Автономный режим")};
-    const char *values[]={mode,timeout,idle,ui_local("English","Русский"),m->toy_mode?ui_local("Toy","Игрушка"):ui_local("Assistant","Помощник")};
-    sc_label(s,TXT_CHOICE,ui_local("Display","Экран"),240,30,0,COL_CREAM,1);
+    const char *labels[]={str(STR_MODE),str(STR_SCREEN_TIMEOUT),
+        str(STR_IDLE_BRIGHTNESS),str(STR_LANGUAGE),str(STR_OFFLINE_MODE)};
+    const char *values[]={mode,timeout,idle,str(STR_LANGUAGE_NAME),m->toy_mode?str(STR_TOY):str(STR_ASSISTANT)};
+    sc_label(s,TXT_CHOICE,str(STR_DISPLAY),240,30,0,COL_CREAM,1);
     for(int i=0;i<5;i++){
         float y=86+67*i;
         if(i==4) {
-            const char *names[]={ui_local("Friendly","Добрый"),ui_local("Curious","Любопытный"),ui_local("Grumpy","Ворчун"),ui_local("Sleepy","Сонный"),ui_local("Energetic","Активный"),ui_local("Robot","Робот")};
+            const char *names[]={str(STR_FRIENDLY),str(STR_CURIOUS),str(STR_GRUMPY),str(STR_SLEEPY),str(STR_ENERGETIC),str(STR_ROBOT)};
             sc_rbox(s,138,y,98,31,18,0,COL_TILE,1);
             sc_rbox(s,342,y,98,31,18,0,COL_TILE,1);
-            sc_label(s,TXT_ACTION,ui_local("Offline mode","Автономность"),138,y-14,0,COL_CREAM,1);
+            sc_label(s,TXT_ACTION,str(STR_OFFLINE_SHORT),138,y-14,0,COL_CREAM,1);
             sc_label(s,TXT_ACTION,values[i],138,y+12,0,COL_MINT,1);
-            sc_label(s,TXT_ACTION,ui_local("Personality","Характер"),342,y-14,0,COL_CREAM,1);
+            sc_label(s,TXT_ACTION,str(STR_PERSONALITY),342,y-14,0,COL_CREAM,1);
             sc_label(s,TXT_ACTION,names[m->personality>=0&&m->personality<ML_COUNT?m->personality:0],342,y+12,0,COL_MINT,1);
             continue;
         }
@@ -320,7 +320,7 @@ static void draw_display_settings(scene_t *s, const face_menu_t *m) {
         } else sc_label(s,TXT_CHOICE,values[i],240,y+12,0,COL_MINT,1);
     }
     sc_rbox(s,240,428,140,32,24,0,COL_TILE,1);
-    sc_label(s,TXT_CHOICE,ui_local("Back","Назад"),240,428,0,COL_CREAM,1);
+    sc_label(s,TXT_CHOICE,str(STR_BACK),240,428,0,COL_CREAM,1);
 }
 
 void draw_menu(face_t *f, scene_t *s) {
@@ -334,16 +334,16 @@ void draw_menu(face_t *f, scene_t *s) {
         draw_menu_actions(s, m, k, pt); draw_navigation(s, m, k);
         const tile_t *d = &k_tiles[MENU_DISPLAY];
         draw_tile(s, d, k, m->pressed == MENU_DISPLAY, pt, COL_TILE);
-        sc_label(s, TXT_CHOICE, ui_local("Display","Экран"), d->cx, d->cy, 0, COL_MINT, k);
+        sc_label(s, TXT_CHOICE, str(STR_DISPLAY), d->cx, d->cy, 0, COL_MINT, k);
     }
     else {
-        sc_label(s, TXT_ACTION, ui_local("Speech","Речь"), k_sound[0].cx, 424, 0, COL_MINT, 1);
-        sc_label(s, TXT_ACTION, ui_local("Interface","Звуки"), k_sound[1].cx, 424, 0, COL_MINT, 1);
+        sc_label(s, TXT_ACTION, str(STR_SPEECH), k_sound[0].cx, 424, 0, COL_MINT, 1);
+        sc_label(s, TXT_ACTION, str(STR_INTERFACE), k_sound[1].cx, 424, 0, COL_MINT, 1);
     }
-    sc_label(s, TXT_ACTION, m->sound ? ui_local("Sound","Звук") : ui_local("Settings","Настройки"), 52, 36, -1, COL_CREAM, 1);
+    sc_label(s, TXT_ACTION, m->sound ? str(STR_SOUND) : str(STR_SETTINGS), 52, 36, -1, COL_CREAM, 1);
     if (!m->sound && m->service) {
         sc_rbox(s, 272, 36, 54, 28, 22, 0, COL_TILE, 1);
-        sc_label(s, TXT_ACTION, ui_local("Events","События"), 272, 36, 0, COL_GOLD, 1);
+        sc_label(s, TXT_ACTION, str(STR_EVENTS), 272, 36, 0, COL_GOLD, 1);
     }
     draw_battery(f, s, true);
 }

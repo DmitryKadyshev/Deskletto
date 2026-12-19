@@ -10,7 +10,7 @@ except ImportError as error:
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_ROOTS = ("firmware/main", "firmware/components", "web", "tests", "tools")
+SOURCE_ROOTS = ("firmware/main", "firmware/components", "resources/locales", "web", "tests", "tools")
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".inc", ".js", ".mjs", ".py", ".sh", ".html", ".css", ".swift"}
 ANALYZED_SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".js", ".mjs", ".py"}
 SKIP_DIRS = {"node_modules", "build", "dist", ".venv", ".tmp"}

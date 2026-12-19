@@ -56,7 +56,7 @@ static bool validate_character(cJSON *personality, cJSON *lang, char *reply, siz
     if (personality && (!cJSON_IsNumber(personality) || personality->valueint<0 || personality->valueint>=ML_COUNT || personality->valuedouble!=personality->valueint)) {
         snprintf(reply,cap,"{\"ok\":false,\"error\":\"personality must be integer 0..5\"}"); return false;
     }
-    if (lang && (!cJSON_IsString(lang) || (strcmp(lang->valuestring,"en") && strcmp(lang->valuestring,"ru")))) {
+    if (lang && (!cJSON_IsString(lang) || ui_language_parse(lang->valuestring)==UI_LANG_COUNT)) {
         snprintf(reply,cap,"{\"ok\":false,\"error\":\"language must be en or ru\"}");
         return false;
     }
@@ -107,7 +107,7 @@ static void config_set_values(cJSON *j, char *reply, size_t cap) {
         menu_sync(); disp_wake();
     }
     if (lang) {
-        g_settings.ui_lang = !strcmp(lang->valuestring,"ru") ? UI_LANG_RU : UI_LANG_EN;
+        g_settings.ui_lang = ui_language_parse(lang->valuestring);
         ui_set_language((ui_language_t)g_settings.ui_lang);
         menu_sync();
     }
@@ -277,7 +277,7 @@ static void config_info(char *reply, size_t cap) {
     status_json_bool(info, "charging", power.charging);
     status_json_bool(info, "usb_power", power.usb_power);
     status_json_bool(info, "power_known", power.power_known);
-    status_json_string(info, "language", g_settings.ui_lang ? "ru" : "en");
+    status_json_string(info, "language", ui_language_code(ui_language()));
     status_json_integer(info, "personality",g_settings.personality);
     status_json_bool(info, "standalone_mcp", standalone_mcp_enabled());
     status_json_bool(info, "mascot_skin", g_settings.mascot_skin);

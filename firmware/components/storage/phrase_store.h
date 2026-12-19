@@ -7,7 +7,7 @@ typedef struct {
     uint8_t key[32];
 } phrase_file_t;
 
-bool phrase_file(phrase_file_t *file,unsigned slot,bool ru,const voice_config_t *v);
+bool phrase_file(phrase_file_t *file,unsigned slot,ui_language_t locale,const voice_config_t *v);
 // Successful open owns the SD lease until phrase_close.
 unsigned phrase_open(const phrase_file_t *file);
 void phrase_close(void);

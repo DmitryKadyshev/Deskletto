@@ -229,6 +229,7 @@ def check_freshness():
         ROOT / 'firmware/components/character/face_mascot.c',
         ROOT / 'firmware/components/storage/phrase_store.inc',
         ROOT / 'web/dashboard.js',
+        ROOT / 'resources/locales/en.inc', ROOT / 'resources/locales/ru.inc',
         ROOT / 'firmware/main/link_usb.c',
     )
     removed = {'link.c', 'link_ws.c', 'link_tls.c', 'link_pin.c', 'link_discover.c', 'muse_backend.c'}

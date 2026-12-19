@@ -405,6 +405,7 @@ static void card_limit(void) {
 }
 
 int main(void) {
+    ui_set_language(UI_LANG_RU);
     voice_lifetime();
     network_then_success();
     failures();

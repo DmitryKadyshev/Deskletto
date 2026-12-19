@@ -12,7 +12,8 @@
 // The HTTP server is the sole producer. The worker never writes the profile.
 static struct {
     unsigned mask;
-    bool scan,rebuild,ru;
+    bool scan,rebuild;
+    ui_language_t locale;
     uint8_t profile[32];
 } batch;
 static atomic_bool running,stopping;
@@ -20,15 +21,15 @@ static _Atomic(const char *) outcome,items[PH_COUNT];
 
 static bool same_profile(void) {
     phrase_file_t current;
-    return batch.ru==(ui_language()==UI_LANG_RU) &&
-           phrase_file(&current,0,batch.ru,voice_config()) &&
+    return batch.locale==ui_language() &&
+           phrase_file(&current,0,batch.locale,voice_config()) &&
            !memcmp(current.key,batch.profile,32);
 }
 
 static const char *process_file(unsigned i) {
     if (!same_profile()) return "profile_changed";
     phrase_file_t f;
-    if (!phrase_file(&f,i,batch.ru,voice_config())) return "key_error";
+    if (!phrase_file(&f,i,batch.locale,voice_config())) return "key_error";
     if (!batch.rebuild) {
         const char *status=phrase_check(&f);
         items[i]=status;
@@ -38,7 +39,7 @@ static const char *process_file(unsigned i) {
     if (voice_config()->tts_off || !voice_config()->tts.base[0]) return "tts_unavailable";
     if (!standalone_web_ready()) return "offline";
     items[i]="generating";
-    const char *err=phrase_download(&f,phrase_text(i,batch.ru));
+    const char *err=phrase_download(&f,phrase_text(i,batch.locale));
     if (!err) items[i]="ready";
     return err;
 }
@@ -81,9 +82,9 @@ void phrase_stop(void) { stopping=true; }
 
 bool phrase_start(unsigned mask,bool scan,bool rebuild) {
     if (!mask || (mask&~PH_ALL) || running || !voice_claim_config()) return false;
-    batch.ru=ui_language()==UI_LANG_RU;
+    batch.locale=ui_language();
     phrase_file_t f;
-    bool ok=phrase_file(&f,0,batch.ru,voice_config());
+    bool ok=phrase_file(&f,0,batch.locale,voice_config());
     voice_release_config();
     if (!ok) return false;
     bool changed=memcmp(batch.profile,f.key,32)!=0;
@@ -104,7 +105,7 @@ bool phrase_start(unsigned mask,bool scan,bool rebuild) {
     return false;
 }
 
-static bool describe_items(cJSON *j,bool ru,bool current) {
+static bool describe_items(cJSON *j,ui_language_t locale,bool current) {
     cJSON *list=cJSON_AddArrayToObject(j,"items");
     if (!list) return false;
     for (unsigned i=0;i<PH_COUNT;i++) {
@@ -113,35 +114,35 @@ static bool describe_items(cJSON *j,bool ru,bool current) {
         const char *value=current ? atomic_load(&items[i]) : NULL;
         const char *result=phrase_notice_result(i/2);
         if (!(i%2) && *result && !cJSON_AddStringToObject(item,"notice",result)) return false;
-        if (!cJSON_AddStringToObject(item,"text",phrase_text(i,ru)) ||
+        if (!cJSON_AddStringToObject(item,"text",phrase_text(i,locale)) ||
             !cJSON_AddStringToObject(item,"state",value ? value : "unchecked")) return false;
     }
     return true;
 }
 
-static bool describe_profile(cJSON *j,bool ru) {
+static bool describe_profile(cJSON *j,ui_language_t locale) {
     const voice_config_t *v=voice_config();
     return j && cJSON_AddBoolToObject(j,"running",running) &&
         cJSON_AddBoolToObject(j,"reply_cache",reply_enabled()) &&
         cJSON_AddBoolToObject(j,"auth_audio",phrase_auth_audio()) &&
         cJSON_AddBoolToObject(j,"enabled",!v->tts_off && v->tts.base[0]) &&
-        cJSON_AddStringToObject(j,"language",ru?"ru":"en") &&
+        cJSON_AddStringToObject(j,"language",ui_language_code(locale)) &&
         cJSON_AddStringToObject(j,"model",v->tts.model) &&
         cJSON_AddStringToObject(j,"voice",v->voice) &&
         cJSON_AddNumberToObject(j,"speed",v->speed);
 }
 
 char *phrase_report(void) {
-    bool ru=ui_language()==UI_LANG_RU;
+    ui_language_t locale=ui_language();
     char sd[512];
     sd_card_info(sd,sizeof sd);
     cJSON *j=cJSON_Parse(sd);
     const char *result=outcome;
     bool current=same_profile();
-    bool ok=describe_profile(j,ru) &&
+    bool ok=describe_profile(j,locale) &&
         cJSON_AddStringToObject(j,"diagnostic",phrase_diagnostic_status()) &&
         cJSON_AddStringToObject(j,"result",result ? result : "idle") &&
-        describe_items(j,ru,current);
+        describe_items(j,locale,current);
     char *body=ok ? cJSON_PrintUnformatted(j) : NULL;
     cJSON_Delete(j);
     return body;

@@ -81,9 +81,9 @@ static void job_errors(void) {
     stop_on_open=true;
     assert(phrase_start(7,false,true) && requests==5 && !strcmp(outcome,"stopped"));
     stop_on_open=false;
-    profile_ru=true;
+    ui_set_language(UI_LANG_RU);
     assert(!same_profile());
-    profile_ru=false;
+    ui_set_language(UI_LANG_EN);
     for (int i=0;i<3;i++) {
         http_status=(int[]){401,403,429}[i];
         assert(phrase_start(7,false,true) && requests==6u+i && !busy && !leased);

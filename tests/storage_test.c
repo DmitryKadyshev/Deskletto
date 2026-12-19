@@ -125,9 +125,7 @@ static void check_failures(cJSON *empty) {
 #include "phrase_job.h"
 #include "storage_pcm_test.h"
 #include "phrase_job.h"
-static bool profile_ru,leased;
-#define ui_language() profile_ru
-#define UI_LANG_RU 1
+static bool leased;
 bool device_speech_busy(void) { return false; }
 bool agent_pending(void) { return false; }
 bool standalone_web_ready(void) { return true; }

@@ -1,48 +1,94 @@
-// Words Kubik shows on screen: English and Russian. A language is one more
-// table here (the font covers Latin and Cyrillic). Icons carry the meaning;
-// the words are there only where an icon alone would be ambiguous.
 #pragma once
 
 typedef enum {
-    STR_NOT_HEARD = 0,     // empty transcript
-    STR_TRY_AGAIN,         // speech/agent/voice failed
-    STR_NO_ANSWER,         // no reply in time
-    STR_OPENCLAW_OFFLINE,  // Wi-Fi is fine, the server is not answering
-    STR_WAITING_FOR_TIME,  // WSS waits for a trusted clock
-    STR_HOLD_TO_TALK,      // first contact: how to talk
-    STR_ADD_TO_OPENCLAW,   // the server has no Kubik plugin
-    STR_NOT_ALLOWED,       // the server refused this Kubik
-    STR_SERVER_KEY_CHANGED,  // LAN mode: not the OpenClaw Kubik trusted before (save setup again)
-    STR_LISTENING,         // recording while the button is held
-    STR_PAUSE_TO_SEND,     // automatic/native input ends after a pause
-    STR_TAP_TO_SEND,       // recording latched: a press or a tap sends
-    STR_THINKING,          // sent; OpenClaw is working on it
-    STR_CONNECTED,         // welcome from OpenClaw
-    STR_PAIRED,            // the owner approved this Kubik
-    STR_STOPPED,           // speech interrupted by a tap
-    STR_VOLUME,            // followed by the level, e.g. "Volume 60%"
-    STR_SETUP_CLOSED,      // left setup without changes
-    // What OpenClaw is busy with (status bubble while it works):
-    STR_WORKING,           // some run elsewhere in OpenClaw (not about this Kubik)
+    STR_NOT_HEARD = 0,
+    STR_TRY_AGAIN,
+    STR_NO_ANSWER,
+    STR_OPENCLAW_OFFLINE,
+    STR_WAITING_FOR_TIME,
+    STR_HOLD_TO_TALK,
+    STR_ADD_TO_OPENCLAW,
+    STR_NOT_ALLOWED,
+    STR_SERVER_KEY_CHANGED,
+    STR_LISTENING,
+    STR_PAUSE_TO_SEND,
+    STR_TAP_TO_SEND,
+    STR_THINKING,
+    STR_CONNECTED,
+    STR_PAIRED,
+    STR_STOPPED,
+    STR_VOLUME,
+    STR_SETUP_CLOSED,
+
+    STR_WORKING,
     STR_USING_TOOLS,
     STR_CODING,
     STR_BROWSING,
     STR_DEPLOYING,
     STR_BUILDING,
-    STR_COMPACTING,        // tidying up its memory (context compaction)
-    STR_STILL_WORKING,     // no progress for a while
-    STR_TURNING_OFF,       // PWR held: powering off
-    // Settings menu (hold BOOT):
+    STR_COMPACTING,
+    STR_STILL_WORKING,
+    STR_TURNING_OFF,
+
     STR_POWER_OFF,
-    STR_RESET,             // factory reset (asks twice)
+    STR_RESET,
     STR_WAITING,
     STR_COMPLETED,
     STR_ERROR,
+    STR_CONNECTING,
+    STR_MICROPHONE_UNAVAILABLE,
+    STR_KEY_TO_END,
+    STR_FACTORY_RESET,
+    STR_ERASE_CONFIRM,
+    STR_RESET_COUNTDOWN,
+    STR_RELEASE_TO_CANCEL,
+    STR_RELEASE_BOTH_BUTTONS,
+    STR_RESET_HOLD,
+    STR_RESET_CANCEL,
+    STR_OWNER_SETUP,
+    STR_CHECK_CODE_ON_PHONE,
+    STR_PAIR_HOLD,
+    STR_BOOT_CANCELS,
+    STR_GUIDE,
+    STR_STATUS,
+    STR_AUTOMATIC,
+    STR_WAKE_ON_ACTIVITY,
+    STR_ALWAYS_ON,
+    STR_DESKTOP,
+    STR_SEC,
+    STR_NEVER,
+    STR_MODE,
+    STR_SCREEN_TIMEOUT,
+    STR_IDLE_BRIGHTNESS,
+    STR_LANGUAGE,
+    STR_OFFLINE_MODE,
+    STR_LANGUAGE_NAME,
+    STR_TOY,
+    STR_ASSISTANT,
+    STR_DISPLAY,
+    STR_FRIENDLY,
+    STR_CURIOUS,
+    STR_GRUMPY,
+    STR_SLEEPY,
+    STR_ENERGETIC,
+    STR_ROBOT,
+    STR_OFFLINE_SHORT,
+    STR_PERSONALITY,
+    STR_BACK,
+    STR_SPEECH,
+    STR_INTERFACE,
+    STR_SOUND,
+    STR_SETTINGS,
+    STR_EVENTS,
+    STR_RESET_FAILED,
+    STR_STT_IS_OFF,
     STR_COUNT
 } str_id_t;
 
-typedef enum { UI_LANG_EN = 0, UI_LANG_RU = 1 } ui_language_t;
+typedef enum { UI_LANG_EN = 0, UI_LANG_RU = 1, UI_LANG_COUNT } ui_language_t;
 void ui_set_language(ui_language_t language);
 ui_language_t ui_language(void);
-const char *ui_local(const char *en, const char *ru);
+// These IDs are persisted in NVS. Append new languages without renumbering.
+const char *ui_language_code(ui_language_t value);
+ui_language_t ui_language_parse(const char *code); // UI_LANG_COUNT on unknown code
 const char *str(str_id_t id);

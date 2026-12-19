@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIRMWARE = ROOT / "firmware"
 DIRECTORIES = [FIRMWARE / "main", *sorted(p.parent for p in (FIRMWARE / "components").glob("*/CMakeLists.txt"))]
-INCLUDES = [f"-I{path}" for path in DIRECTORIES]
+INCLUDES = [f"-I{path}" for path in [*DIRECTORIES, ROOT / "resources"]]
 
 
 def source_path(name):
