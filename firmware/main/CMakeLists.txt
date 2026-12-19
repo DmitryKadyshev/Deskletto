@@ -17,10 +17,11 @@ idf_component_register(
                   nvs_flash esp_wifi esp_netif esp_event esp_driver_usb_serial_jtag app_update
                   esp_http_server esp_http_client json mbedtls lwip esp_system
 )
-target_add_binary_data(${COMPONENT_LIB} "dashboard.html" TEXT)
-target_add_binary_data(${COMPONENT_LIB} "dashboard.js" TEXT)
-target_add_binary_data(${COMPONENT_LIB} "dashboard.css" TEXT)
-target_add_binary_data(${COMPONENT_LIB} "phrases.js" TEXT)
+set(web_dir "${PROJECT_DIR}/../web")
+target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.html" TEXT RENAME_TO "dashboard.html")
+target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.js" TEXT RENAME_TO "dashboard.js")
+target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.css" TEXT RENAME_TO "dashboard.css")
+target_add_binary_data(${COMPONENT_LIB} "${web_dir}/phrases.js" TEXT RENAME_TO "phrases.js")
 target_sources(${COMPONENT_LIB} PRIVATE muse_store.c setup_json.c setup_request.c)
 # Bound nesting on the actual ESP-IDF parser used by HTTP and MCP.
 idf_component_get_property(json_lib json COMPONENT_LIB)
@@ -40,8 +41,8 @@ foreach(asset portal.html portal.css portal_tess.js)
     set(packed "${CMAKE_CURRENT_BINARY_DIR}/${asset}.gz")
     add_custom_command(OUTPUT "${packed}"
         COMMAND "${python}" "${PROJECT_DIR}/../tools/assets/compress-web.py"
-                "${CMAKE_CURRENT_LIST_DIR}/${asset}" "${packed}"
-        DEPENDS "${CMAKE_CURRENT_LIST_DIR}/${asset}" "${PROJECT_DIR}/../tools/assets/compress-web.py"
+                "${web_dir}/${asset}" "${packed}"
+        DEPENDS "${web_dir}/${asset}" "${PROJECT_DIR}/../tools/assets/compress-web.py"
         VERBATIM)
     target_add_binary_data(${COMPONENT_LIB} "${packed}" BINARY RENAME_TO "${asset}")
 endforeach()

@@ -12,12 +12,12 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     exe = str(Path(tmp) / "state-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined",
-        "-Ifirmware/main", "firmware/sim/state_test.c", "firmware/main/app_state.c", "-o", exe,
+        "-Ifirmware/main", "tests/state_test.c", "firmware/main/app_state.c", "-o", exe,
     ], cwd=ROOT, check=True)
     subprocess.run([exe], cwd=ROOT, check=True)
     control = (ROOT / "firmware/main/app_control.c").read_text()
     ptt = control[control.index("void ptt_down("):control.index("void volume_bubble(")]
-    fixture = (ROOT / "firmware/sim/ptt_control_test.c").read_text()
+    fixture = (ROOT / "tests/ptt_control_test.c").read_text()
     source = Path(tmp) / "ptt.c"
     source.write_text(fixture.replace("/* PRODUCTION_PTT */", ptt))
     binary = Path(tmp) / "ptt"
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     for name, anchor, marker in [("mic_delivery", "#define FRAMES ", "DELIVERY"),
                                  ("mic_capture_task", "void mic_capture_task(", "CAPTURE")]:
         production = (ROOT / f"firmware/main/{name}.c").read_text()
-        fixture = (ROOT / f"firmware/sim/{name}_test.c").read_text()
+        fixture = (ROOT / f"tests/{name}_test.c").read_text()
         source = Path(tmp) / f"{name}.c"
         body = "#include <stdatomic.h>\n" + production[production.index(anchor):]
         source.write_text(fixture.replace(f"/* PRODUCTION_{marker} */", body))
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     mood_exe = str(Path(tmp) / "mood-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined",
-        "-Ifirmware/main", "firmware/sim/mood_test.c", "firmware/main/mood.c", "-lm", "-o", mood_exe,
+        "-Ifirmware/main", "tests/mood_test.c", "firmware/main/mood.c", "-lm", "-o", mood_exe,
     ], cwd=ROOT, check=True)
     subprocess.run([mood_exe], cwd=ROOT, check=True)
 
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     bootstrap = main_source[main_source.index("static void initialize_home_face("):main_source.index("void app_main(")]
     app_main = main_source[main_source.index("void app_main("):]
     assert app_main.index("settings_load();") < app_main.index("initialize_home_face();") < app_main.index('xTaskCreate(display_task,')
-    fixture = (ROOT / "firmware/sim/tess_app_runtime_test.c").read_text()
+    fixture = (ROOT / "tests/tess_app_runtime_test.c").read_text()
     fixture = fixture.replace("/* PRODUCTION_GAMES_AVAILABLE */", availability)
     fixture = fixture.replace("/* PRODUCTION_HOME_FACE_INIT */", bootstrap)
     runtime_c = Path(tmp) / "tess-app.c"
@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     mailbox_exe = str(Path(tmp) / "mailbox-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-        "-fsanitize=address,undefined", "-Ifirmware/main", "firmware/sim/app_mailbox_test.c",
+        "-fsanitize=address,undefined", "-Ifirmware/main", "tests/app_mailbox_test.c",
         "firmware/main/app_mailbox.c", "-o", mailbox_exe,
     ], cwd=ROOT, check=True)
     subprocess.run([mailbox_exe], cwd=ROOT, check=True)
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     policy += runtime[runtime.index("static void tick_sleep("):runtime.index("// The app task's tick:")]
     events = (ROOT / "firmware/main/app_events.c").read_text()
     policy += events[events.index("static void handle_cron_event("):events.index("static void handle_welcome_event(")]
-    fixture = (ROOT / "firmware/sim/app_idle_test.c").read_text().replace("/* PRODUCTION_POLICY */", policy)
+    fixture = (ROOT / "tests/app_idle_test.c").read_text().replace("/* PRODUCTION_POLICY */", policy)
     idle_c = Path(tmp) / "idle.c"
     idle_c.write_text(fixture)
     idle_exe = str(Path(tmp) / "idle-test")
@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
 
     welcome = events[events.index("static void handle_welcome_event("):events.index("static void handle_state_event(")]
     welcome_c = Path(tmp) / "welcome.c"
-    welcome_c.write_text((ROOT / "firmware/sim/app_welcome_test.c").read_text().replace("/* PRODUCTION_WELCOME */", welcome))
+    welcome_c.write_text((ROOT / "tests/app_welcome_test.c").read_text().replace("/* PRODUCTION_WELCOME */", welcome))
     welcome_exe = str(Path(tmp) / "welcome-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
                     "-fsanitize=address,undefined", "-Ifirmware/main", str(welcome_c), "-o", welcome_exe], cwd=ROOT, check=True)
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     remote = events[events.index("static bool remote_current("):events.index("static void handle_speak_cancel_event(")]
     server = events[events.index("static bool handle_server_event("):events.index("// A screen that went dark on its own")]
     dispatch = events[events.index("void app_handle("):]
-    post_fixture = (ROOT / "firmware/sim/app_post_queue_test.c").read_text()
+    post_fixture = (ROOT / "tests/app_post_queue_test.c").read_text()
     replacements = {
         "/* PRODUCTION_EVENTS */": event_enum,
         "/* PRODUCTION_POST */": post,
@@ -137,13 +137,13 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     post_c.write_text(post_fixture)
     post_exe = str(Path(tmp) / "post-queue-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", "-Ifirmware/sim", "-Ifirmware/sim/settings_stubs", str(post_c),
+                    "-fsanitize=address,undefined", "-Ifirmware/main", "-Itests", "-Itests/settings_stubs", str(post_c),
                     "firmware/main/app_mailbox.c", "-o", post_exe], cwd=ROOT, check=True)
     subprocess.run([post_exe], cwd=ROOT, check=True)
 
     dispatch = events[events.index("// A screen that went dark on its own"):events.index("static bool power_reaction_blocked(")] + dispatch
     dark_c = Path(tmp) / "dark.c"
-    dark_c.write_text((ROOT / "firmware/sim/app_dark_input_test.c").read_text().replace("/* PRODUCTION_EVENTS */", event_enum).replace("/* PRODUCTION_DISPATCH */", dispatch).replace("/* PRODUCTION_TOUCH */", events[events.index("static bool is_touch_event("):events.index("static void handle_link_down(")]))
+    dark_c.write_text((ROOT / "tests/app_dark_input_test.c").read_text().replace("/* PRODUCTION_EVENTS */", event_enum).replace("/* PRODUCTION_DISPATCH */", dispatch).replace("/* PRODUCTION_TOUCH */", events[events.index("static bool is_touch_event("):events.index("static void handle_link_down(")]))
     dark_exe = str(Path(tmp) / "dark-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
                     "-fsanitize=address,undefined", "-Ifirmware/main", str(dark_c), "firmware/main/app_state.c", "-o", dark_exe], cwd=ROOT, check=True)
@@ -151,7 +151,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
 
     replies = events[events.index("static void handle_state_event("):events.index("static void handle_speak_end_event(")]
     replies_c = Path(tmp) / "replies.c"
-    replies_c.write_text((ROOT / "firmware/sim/app_reply_wake_test.c").read_text().replace("/* PRODUCTION_REPLIES */", replies))
+    replies_c.write_text((ROOT / "tests/app_reply_wake_test.c").read_text().replace("/* PRODUCTION_REPLIES */", replies))
     replies_exe = str(Path(tmp) / "replies-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
                     "-fsanitize=address,undefined", "-Ifirmware/main", str(replies_c), "firmware/main/app_state.c", "-o", replies_exe], cwd=ROOT, check=True)
@@ -162,7 +162,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     signal = buttons[buttons.index("static atomic_int reset_signal"):buttons.index("static volatile bool s_view_active")]
     reset = runtime[runtime.index("static bool reset_available"):runtime.index("static void tick_owner_pair(")]
     reset_c = Path(tmp) / "reset.c"
-    reset_c.write_text((ROOT / "firmware/sim/reset_keys_test.c").read_text()
+    reset_c.write_text((ROOT / "tests/reset_keys_test.c").read_text()
                        .replace("/* SIGNAL */", signal).replace("/* RESET_TICK */", reset))
     reset_exe = str(Path(tmp) / "reset-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",

@@ -4,10 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "nvs.h"
-#include "../main/settings.h"
-#include "../main/muse_store.h"
-#include "../main/connection_record.h"
-#include "../main/connection_store.h"
+#include "settings.h"
+#include "muse_store.h"
+#include "connection_record.h"
+#include "connection_store.h"
 
 extern bool app_nvs_test_lock_is_held(void);
 void settings_test_tess_progress_storage(void);

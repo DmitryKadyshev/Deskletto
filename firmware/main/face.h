@@ -1,5 +1,5 @@
 // Kubik's face: an expressive two-eye character drawn from SDF primitives.
-// Portable C (also compiled by the host simulator in firmware/sim).
+// Portable C (also compiled by the host simulator in tests/).
 #pragma once
 
 #include <stdbool.h>

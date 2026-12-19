@@ -281,7 +281,7 @@ def check_web_assets():
     compress = runpy.run_path(str(ROOT / 'tools/assets/compress-web.py'))['compress']
     image = (BUILD / 'kubik.bin').read_bytes()
     for name in ('portal.html', 'portal.css', 'portal_tess.js'):
-        source = (ROOT / 'firmware/main' / name).read_bytes()
+        source = (ROOT / 'web' / name).read_bytes()
         packed = (BUILD / 'esp-idf/main' / (name + '.gz')).read_bytes()
         assert gzip.decompress(packed) == source
         assert packed == compress(source) and packed[4:8] == bytes(4)

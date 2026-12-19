@@ -145,7 +145,7 @@ def build_inputs(build):
     inputs = {path for path in compiler_inputs(build, entries) if owned_source(path)}
     if not inputs: raise ValueError("Missing firmware source dependencies; rebuild firmware")
     inputs.update(Path(component["dir"]) / "CMakeLists.txt" for component in components if owned_source(Path(component["dir"])))
-    inputs.update(path for path in (ROOT / "firmware/main").iterdir() if path.suffix in {".html", ".css", ".js"})
+    inputs.update(path for path in (ROOT / "web").iterdir() if path.suffix in {".html", ".css", ".js"})
     character = (build / 'character.txt').read_text().strip()
     inputs.update([ROOT / "firmware/main/CMakeLists.txt", ROOT / "firmware/CMakeLists.txt",
                    partition_table(character), Path(description['config_file']),

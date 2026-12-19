@@ -5,10 +5,10 @@
 #include <string.h>
 #include "nvs.h"
 #include "nvs_flash.h"
-#include "../main/settings.h"
-#include "../main/muse_store.h"
-#include "../main/connection_record.h"
-#include "../main/connection_store.h"
+#include "settings.h"
+#include "muse_store.h"
+#include "connection_record.h"
+#include "connection_store.h"
 
 static const char *latest_record_key(void) {
     connection_record_t a, b;

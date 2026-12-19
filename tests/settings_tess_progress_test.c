@@ -5,7 +5,7 @@
 #include <pthread.h>
 #include "nvs.h"
 #include "nvs_flash.h"
-#include "../main/settings.h"
+#include "settings.h"
 
 extern unsigned read_calls, write_calls, commit_calls, progress_write_calls;
 extern bool fail_commit;

@@ -3,7 +3,7 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const html = fs.readFileSync(path.join(__dirname, '../firmware/main/dashboard.html'), 'utf8')
+const html = fs.readFileSync(path.join(__dirname, '../web/dashboard.html'), 'utf8')
 const origin = 'http://192.0.2.1:8080'
 const password = 'example-owner'
 const voice = () => ({enabled:true,base:'http://192.0.2.2/v1',model:'test',has_key:true})
@@ -25,9 +25,9 @@ async function mock(page) {
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html})
    if(['/dashboard.js','/dashboard.css'].includes(url.pathname))return route.fulfill({
     contentType:url.pathname.endsWith('.css')?'text/css':'application/javascript',
-    body:fs.readFileSync(path.join(__dirname,'../firmware/main',url.pathname.slice(1)),'utf8')})
+    body:fs.readFileSync(path.join(__dirname,'../web',url.pathname.slice(1)),'utf8')})
    if(url.pathname==='/phrases.js')return route.fulfill({contentType:'application/javascript',
-    body:fs.readFileSync(path.join(__dirname,'../firmware/main/phrases.js'),'utf8')})
+    body:fs.readFileSync(path.join(__dirname,'../web/phrases.js'),'utf8')})
    const api=url.pathname.slice('/api/v1/'.length)
    const data=req.postDataJSON()
    if(api==='owner/login'){

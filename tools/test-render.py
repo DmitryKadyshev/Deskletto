@@ -46,9 +46,9 @@ def main():
             flags = [
                 os.environ.get("CC", "cc"), "-std=c11", "-D_POSIX_C_SOURCE=200809L", "-O1", "-g", "-Wall", "-Wextra",
                 "-Wno-unused-parameter", *defines, "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
-                "-Ifirmware/sim/present_stubs",
+                "-Itests/present_stubs", "-Ifirmware/main",
             ]
-            units = [f"firmware/sim/{name}_test.c", *[f"firmware/main/{s}.c" for s in sources]]
+            units = [f"tests/{name}_test.c", *[f"firmware/main/{s}.c" for s in sources]]
             compiled = [compile_object(build, source, flags, objects) for source in units]
             subprocess.run([*flags, *compiled, "-lm", "-o", exe], cwd=ROOT, check=True)
             subprocess.run([exe], cwd=ROOT, check=True)

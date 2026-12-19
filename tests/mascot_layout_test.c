@@ -1,8 +1,8 @@
-#include "../main/input_reset.h"
-#include "../main/face_internal.h"
+#include "input_reset.h"
+#include "face_internal.h"
 #include <assert.h>
-#include "../main/ui_text.h"
-#include "../main/power_reaction.h"
+#include "ui_text.h"
+#include "power_reaction.h"
 
 static void adaptive_caption(face_t *f,scene_t *s) {
     const char *captions[]={"Код","Пишу код","Проверяю очень длинную подпись для плашки"};

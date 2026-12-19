@@ -1,6 +1,6 @@
 // Actual scene geometry and touch routing, independent of the layout's constants.
-#include "../main/face.h"
-#include "../main/ui_text.h"
+#include "face.h"
+#include "ui_text.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

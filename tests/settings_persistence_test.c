@@ -4,9 +4,9 @@
 #include <string.h>
 #include "nvs.h"
 #include "nvs_flash.h"
-#include "../main/settings.h"
-#include "../main/muse_store.h"
-#include "../main/connection_record.h"
+#include "settings.h"
+#include "muse_store.h"
+#include "connection_record.h"
 
 extern const char *fail_write, *fail_read;
 

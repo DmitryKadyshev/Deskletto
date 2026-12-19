@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../main/mood.h"
+#include "mood.h"
 
 #define DT (1.f / 30)
 // Where each event leads from each mood ('.' nowhere): C calm, U curious, P playful, L loved, S scared, G grumpy, D sad, Z sleepy.

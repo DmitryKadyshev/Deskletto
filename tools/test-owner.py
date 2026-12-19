@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-owner-") as tmp:
     subprocess.run([os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                     "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-no-pie",
                     "-DESP_ERR_INVALID_RESPONSE=201", "-DESP_ERR_NVS_OPEN_FAILED=202", "-DESP_ERR_NVS_READ=203",
-                    "-Ifirmware/sim/owner_stubs", "-Ifirmware/sim/settings_stubs", "-Ifirmware/main",
-                    "firmware/main/owner_credentials.c", "firmware/main/owner_vault.c", "firmware/main/mcp_http.c", "firmware/sim/owner_credentials_test.c",
+                    "-Itests/owner_stubs", "-Itests/settings_stubs", "-Ifirmware/main",
+                    "firmware/main/owner_credentials.c", "firmware/main/owner_vault.c", "firmware/main/mcp_http.c", "tests/owner_credentials_test.c",
                     "-lcrypto", "-o", exe], cwd=ROOT, check=True)
     subprocess.run([exe], cwd=ROOT, check=True)
