@@ -42,7 +42,7 @@ def main():
         runs = [(name, sources, []) for name, sources in TESTS.items() if not only or name == only]
         for name, sources, defines in runs:
             if "face" in sources:
-                sources = [*sources, "agent_menu", "face_agent", "ui_text"]
+                sources = [*sources, "profile", "character_frame", "agent_menu", "face_agent", "ui_text"]
             exe = str(Path(build) / (name + "".join(defines)))
             flags = [
                 os.environ.get("CC", "cc"), "-std=c11", "-D_POSIX_C_SOURCE=200809L", "-O1", "-g", "-Wall", "-Wextra",

@@ -54,7 +54,9 @@ void draw_cron(face_t *face, scene_t *scene);
 void draw_battery(face_t *face, scene_t *scene, bool menu);
 void draw_bubble(face_t *face, scene_t *scene);
 
-void face_mascot_draw(face_t *face, scene_t *scene);
+character_frame_t character_frame(const face_t *face);
+bool character_react(face_t *face, face_event_t event);
+void face_mascot_draw(face_t *face, scene_t *scene, const character_frame_t *frame);
 
 int face_card_rows(const face_t *f);
 float mascot_card_top(const face_t *f);

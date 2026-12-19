@@ -1,5 +1,6 @@
 idf_component_register(
     SRCS
+        character_frame.c
         event_journal.c event_journal_draw.c face.c face_mascot.c face_mascot_layout.c
         face_params.c face_card.c face_update.c face_setup.c face_menu.c
         face_status.c face_agent.c agent_menu.c agent_protocol.c face_rub.c

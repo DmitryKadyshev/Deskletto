@@ -311,7 +311,7 @@ static void start_fixture(void) {
     assert(!enabled);
     memset(saved_token, 'a', 64); saved_token[64] = 0;
     strcpy(token,saved_token);
-    standalone_mcp_load(); assert(enabled && g_settings.mascot_skin && owner_state()==OWNER_STATE_MISSING);
+    load_standalone(); assert(enabled && g_settings.mascot_skin && owner_state()==OWNER_STATE_MISSING);
     standalone_mcp_tick(); assert(server && standalone_mcp_listening() && starts == 1);
 }
 

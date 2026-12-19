@@ -16,47 +16,7 @@
 #include "mascot_life.h"
 #include "mascot_overlay.h"
 
-typedef enum {
-    EMO_NEUTRAL = 0,
-    EMO_HAPPY,
-    EMO_JOY,
-    EMO_LOVE,
-    EMO_SAD,
-    EMO_ANGRY,
-    EMO_SURPRISED,
-    EMO_CONFUSED,
-    EMO_SLEEPY,
-    EMO_THINKING,
-    EMO_WINK,
-    EMO_SHY,
-    EMO_PROUD,
-    EMO_DIZZY,
-    EMO_COUNT
-} emotion_t;
-
-typedef enum {
-    MODE_BOOT = 0,
-    MODE_IDLE,       // ready, living idle behaviour
-    MODE_LISTENING,  // capture gate open (key held)
-    MODE_THINKING,   // transcribing / agent working
-    MODE_SPEAKING,   // speech is audible
-    MODE_SLEEP,      // screen resting
-    MODE_SETUP,      // Wi-Fi setup portal active
-    MODE_OFFLINE,    // Wi-Fi connected, but no server welcome handshake
-} face_mode_t;
-
-typedef enum {
-    FEV_TAP = 0,   // x,y = touch point
-    FEV_PET,       // long touch / stroke
-    FEV_SHAKE,
-    FEV_PICKUP,
-    FEV_NOTIFY,    // proactive message arriving
-    FEV_NOT_HEARD, // empty transcript
-    FEV_FAIL,      // agent/voice failure
-    FEV_WAKE,
-    FEV_VOLUME,    // x = level 0..1
-    FEV_TALK_START,
-} face_event_t;
+#include "character_frame.h"
 
 // System bubble: a pill at the top with an icon and, when the icon alone is
 // not enough, a few words (the words come from strings.c).
@@ -199,6 +159,7 @@ typedef struct {
     float mascot_scale, mascot_y; // eased layout, zero until first draw
     mascot_life_t life;
     mascot_overlay_t mascot_overlay;
+    const character_pack_t *pack;
     bool mascot_skin; // full-screen face, retaining Tess firmware identity
     float tess_phase, tess_energy;  // only advanced for Tess
     float tess_position[TESS_N][3], tess_velocity[TESS_N][3];

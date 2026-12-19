@@ -63,6 +63,7 @@ static void draw_menu_screen(face_t *f, scene_t *s) {
 
 void face_init(face_t *f) {
     memset(f, 0, sizeof(*f));
+    character_pack_resolve(&default_profile, &f->pack);
     f->rng = 0x1234567u;
     f->mode = MODE_BOOT;
     f->emotion = EMO_NEUTRAL;
@@ -211,23 +212,10 @@ static void face_event_action(face_t *f, face_event_t ev, float x) {
     }
 }
 
-static bool mascot_event(face_t *f, face_event_t ev) {
-    if (!f->life.initialized) ml_init(&f->life,f->rng);
-    if (ev==FEV_TAP) {
-        float gap=f->life.tap_gap;
-        ml_event(&f->life,ML_TAP);
-        if(f->life.taps>12) { face_set_emotion(f,EMO_ANGRY,2.f); return true; }
-        if(gap<.35f && f->life.taps>=2 && f->life.taps<5) { face_set_emotion(f,EMO_SURPRISED,1.f); return true; }
-    } else if(ev==FEV_PET) ml_event(&f->life,ML_PET);
-    else if(ev==FEV_SHAKE) ml_event(&f->life,ML_SHAKE);
-    else if(ev==FEV_PICKUP) ml_event(&f->life,ML_PICKUP);
-    return false;
-}
-
 void face_event(face_t *f, face_event_t ev, float x, float y) {
     f->idle_t = 0;
     if (f->mascot_skin && f->mode == MODE_IDLE && !f->menu.open && !f->live_active) {
-        if (mascot_event(f, ev)) return;
+        if (character_react(f, ev)) return;
     }
     if (!f->mascot_skin) {
         tess_event(f, ev, x, y);

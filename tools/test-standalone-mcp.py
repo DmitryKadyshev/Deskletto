@@ -22,6 +22,8 @@ def native_source(temporary, source, fixture, marker):
     if source == "voice_config":
         production += "\n" + production_body("voice_settings")
     if source == "standalone_mcp":
+        boot = source_path("main.c").read_text()
+        production += "\n" + boot[boot.index("static void load_standalone("):boot.index("static void initialize_home_face(")]
         template = template.replace("/* PRODUCTION_DEVICE_PUSH */", production_body("device_push"))
     target = Path(temporary) / f"{fixture}.c"
     target.write_text(template.replace(marker, production))

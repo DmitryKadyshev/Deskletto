@@ -51,8 +51,6 @@ bool standalone_mcp_listening(void) { return enabled && standalone_web_ready(); 
 void standalone_mcp_load(void) {
     bool present=false;
     enabled=owner_load()==ESP_OK && owner_token_load(agent_digest,&present)==ESP_OK && present;
-    // Standalone targets the modified Tess face, including older NVS profiles.
-    g_settings.mascot_skin = true;
 }
 
 void standalone_mcp_config(cJSON *j, char *reply, size_t cap) {

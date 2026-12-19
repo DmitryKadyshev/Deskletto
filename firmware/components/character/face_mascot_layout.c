@@ -38,7 +38,8 @@ void mascot_layout_update(face_t *f, float dt) {
 void mascot_layout_draw(face_t *f, scene_t *s) {
     if(f->mascot_scale<=0) mascot_layout_update(f,0);
     scene_xform(s,240,191,240,f->mascot_y,f->mascot_scale,0);
-    face_mascot_draw(f,s);
+    character_frame_t frame = character_frame(f);
+    face_mascot_draw(f,s,&frame);
     scene_xform_off(s);
 }
 

@@ -107,12 +107,8 @@ static void mascot_power_draw(face_t *f,scene_t *s) {
     }
 }
 
-static bool show_overlay(const face_t *f) {
-    bool visible=f->mode==MODE_IDLE || f->mode==MODE_OFFLINE || f->mode==MODE_SPEAKING;
-    return f->mascot_overlay.active && visible && !f->rub_in.down && (!f->card_n || f->speech_card);
-}
-
 typedef struct {
+    const character_frame_t *frame;
     emotion_t emotion;
     bool external, sleep, thinking, listening, speaking, living, love, baseline;
     float y, gx, gy, happy, open_l, open_r, size, focus, micro;
@@ -154,15 +150,15 @@ static bool special_pose(face_t *f, scene_t *s, const expression_t *p) {
     return true;
 }
 
-static void set_expression(face_t *f, expression_t *p) {
-    const mascot_overlay_t *o=&f->mascot_overlay;
-    p->external=show_overlay(f);
-    p->emotion=p->external && o->emotion>=0?(emotion_t)o->emotion:f->emotion;
-    p->sleep=f->mode==MODE_SLEEP || (p->emotion==EMO_SLEEPY && f->mode!=MODE_SPEAKING);
-    p->thinking=f->mode==MODE_THINKING || p->emotion==EMO_THINKING;
-    p->listening=f->mode==MODE_LISTENING;
-    p->speaking=f->mode==MODE_SPEAKING;
-    p->love=p->emotion==EMO_LOVE && !p->sleep;
+static void set_expression(const character_frame_t *frame, expression_t *p) {
+    p->frame = frame;
+    p->external = frame->external;
+    p->emotion = frame->emotion;
+    p->speaking = frame->mode == MODE_SPEAKING;
+    p->sleep = frame->mode == MODE_SLEEP || (p->emotion == EMO_SLEEPY && !p->speaking);
+    p->thinking = frame->mode == MODE_THINKING || p->emotion == EMO_THINKING;
+    p->listening = frame->mode == MODE_LISTENING;
+    p->love = p->emotion == EMO_LOVE && !p->sleep;
 }
 
 static void task_expression(face_t *f, expression_t *p) {
@@ -218,8 +214,8 @@ static void idle_expression(face_t *f, expression_t *p) {
 }
 
 static void overlay_expression(face_t *f, expression_t *p) {
-    const mascot_overlay_t *o=&f->mascot_overlay;
-    float m=sinf(PI*clampf(o->phase,0,1));
+    const character_frame_t *o=p->frame;
+    float m=sinf(PI*o->phase);
     if(o->gaze>=0){p->gx=o->gaze==1?-27:o->gaze==2?27:0;p->gy=o->gaze==3?-23:o->gaze==4?23:0;}
     if (o->action==ML_LOOK) p->gx=25*sinf(o->phase*2*PI);
     else if (o->action==ML_ROLL) {p->gx=22*sinf(o->phase*2*PI);p->gy=-20*m;}
@@ -273,13 +269,13 @@ static void closed_mouth(scene_t *s, const expression_t *p, float my, float base
 static void draw_expression_mouth(face_t *f, scene_t *s, const expression_t *p) {
     const float *v=f->cur.v;
     float my=310+p->y;
-    float talk=clampf(f->talk_open,0,1);
+    float talk=p->frame->speech;
     float mouth=clampf(p->speaking?talk:v[P_MOPEN],0,1);
     float round=clampf(v[P_MO],0,1);
     if(p->baseline && !p->speaking) { mouth=0; round=0; }
     if(p->living) { mouth=fmaxf(mouth,p->life_mouth); round=fmaxf(round,p->life_round); }
     if(p->sleep) {mouth=0;round=.28f+.14f*sinf(f->t*2);}
-    if(p->listening) round=.18f+.36f*f->listen_lvl;
+    if(p->listening) round=.18f+.36f*p->frame->microphone;
     if(round>.16f && (!p->speaking || talk<.12f)){
         float r=10+20*round;
         sc_circle(s,240,my,r,0xA94465,1);
@@ -300,7 +296,7 @@ static void draw_expression_accents(face_t *f, scene_t *s, const expression_t *p
     }
     if(p->listening){
         for(int i=0;i<3;i++){
-            float a=.4f+.6f*clampf(f->listen_lvl*(i+1),0,1);
+            float a=.4f+.6f*clampf(p->frame->microphone*(i+1),0,1);
             sc_arc(s,45,ey,15+i*11,.66f,5,PI*.5f,0xAE9CFF,a);
             sc_arc(s,435,ey,15+i*11,.66f,5,-PI*.5f,0xAE9CFF,a);
         }
@@ -319,9 +315,9 @@ static void draw_expression_accents(face_t *f, scene_t *s, const expression_t *p
     }
 }
 
-void face_mascot_draw(face_t *f, scene_t *s) {
+void face_mascot_draw(face_t *f, scene_t *s, const character_frame_t *frame) {
     expression_t pose={0};
-    set_expression(f,&pose);
+    set_expression(frame,&pose);
     if (special_pose(f,s,&pose)) return;
     pose_expression(f,&pose);
     draw_expression_eyes(f,s,&pose);

@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import importlib.util
 import gzip
+from graphlib import TopologicalSorter
 import json
 import math
 import os
@@ -227,6 +228,8 @@ def check_freshness():
         ROOT / 'firmware/components/mcp/CMakeLists.txt',
         ROOT / 'firmware/components/board/board.c',
         ROOT / 'firmware/components/character/face_mascot.c',
+        ROOT / 'firmware/components/identity/profile.c',
+        ROOT / 'firmware/components/character/character_frame.c',
         ROOT / 'firmware/components/storage/phrase_store.inc',
         ROOT / 'web/dashboard.js',
         ROOT / 'resources/locales/en.inc', ROOT / 'resources/locales/ru.inc',
@@ -338,9 +341,33 @@ def check_voice_workspace(symbols):
     assert not obsolete & symbols, obsolete & symbols
 
 
+def check_component_symbols(nm):
+    # Exercise actual archive references as well as the include graph in test-import.py.
+    owners, references = {}, {}
+    components = (ROOT / 'firmware/components').glob('*/CMakeLists.txt')
+    for name in ['main', *(p.parent.name for p in components)]:
+        archive = BUILD / 'esp-idf' / name / f'lib{name}.a'
+        report = subprocess.check_output([nm, '-g', '--format=posix', str(archive)], text=True)
+        references[name] = set()
+        for row in report.splitlines():
+            fields = row.split()
+            if len(fields) < 2:
+                continue
+            symbol, kind = fields[:2]
+            if kind == 'U':
+                references[name].add(symbol)
+            elif kind in {'T', 'D', 'B', 'R'}:
+                owners[symbol] = name
+    graph = {name: {owners[s] for s in refs if s in owners} - {name} for name, refs in references.items()}
+    assert graph['main'] >= {'character', 'mcp', 'voice', 'storage', 'board'}, graph
+    assert all('main' not in edges for edges in graph.values()), graph
+    assert len(list(TopologicalSorter(graph).static_order())) == len(graph)
+
+
 def check_character_symbols():
     cache = (BUILD / 'CMakeCache.txt').read_text()
     nm = re.search(r'^CMAKE_NM:FILEPATH=(.+)$', cache, re.M).group(1)
+    check_component_symbols(nm)
     symbols = {line.split()[0] for line in subprocess.check_output(
         [nm, '--defined-only', '--format=posix', str(BUILD / 'kubik.elf')], text=True).splitlines() if line.strip()}
     assert {'standalone_mcp_tick', 'mcp_rpc_process', 'app_usb_config', 'agent_command', 'agent_input'} <= symbols
@@ -352,7 +379,7 @@ def check_character_symbols():
     # Native HTTPS TTS needs a full RX record even after the playback ring grows.
     assert {'tls_calloc', 'tls_free', 'tls_mem_speech', 'audio_tts_begin'} <= symbols
     check_voice_workspace(symbols)
-    tess = {'tess_draw', 'tess_update', 'tess_sound_mix', 'tess_reset'}
+    tess = {'tess_draw', 'tess_update', 'tess_sound_mix', 'tess_reset', 'character_frame', 'character_react', 'default_profile'}
     plush = {'face_plush_draw', 'body_update', 'assets_pcm', 'assets_sprites', 'sprite_init', 'scene_glass_begin'}
     required, absent = tess, plush
     assert required <= symbols, required - symbols

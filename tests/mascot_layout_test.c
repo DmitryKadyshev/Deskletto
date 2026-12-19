@@ -267,7 +267,57 @@ static void mascot_home(void) {
     assert(wifi);
 }
 
+static void profile_selection(void) {
+    const character_pack_t *pack;
+    identity_profile_t profile = default_profile;
+    assert(!profile.display_name[0] && profile.gender == GENDER_NEUTRAL);
+    assert(character_pack_resolve(&profile, &pack));
+    assert(!strcmp(pack->id, "mascot") && pack->kind == PACK_FACE);
+    const character_pack_t *builtin = pack;
+    strcpy(profile.display_name, "Облако");
+    profile.gender = GENDER_FEMALE;
+    strcpy(profile.pack_id, "missing");
+    assert(!character_pack_resolve(&profile, &pack) && pack == builtin);
+    assert(!strcmp(profile.pack_id, "missing") && !strcmp(profile.display_name, "Облако"));
+    assert(profile.gender == GENDER_FEMALE);
+    strcpy(profile.pack_id, "mascot");
+    assert(character_pack_resolve(&profile, &pack) && pack == builtin);
+    profile.schema++;
+    assert(!character_pack_resolve(&profile, &pack) && pack == builtin);
+    assert(!character_pack_resolve(&profile, NULL));
+    assert(!character_pack_resolve(NULL, &pack) && pack == builtin);
+}
+
+static void character_inputs(void) {
+    face_init(&f);
+    f.mascot_skin = true;
+    f.mode = MODE_SPEAKING;
+    f.talk_open = .625f;
+    f.listen_lvl = 1.2f;
+    f.mascot_overlay = (mascot_overlay_t){.active=1, .action=ML_WINK, .emotion=EMO_JOY, .gaze=2, .phase=.75f};
+    character_frame_t frame = character_frame(&f);
+    assert(frame.external && frame.action == ML_WINK && frame.emotion == EMO_JOY);
+    assert(frame.phase == .75f && frame.gaze == 2 && frame.speech == .625f && frame.microphone == 1);
+    const character_pack_t limited = {.kind=PACK_FIGURE, .actions=0};
+    f.pack = &limited;
+    frame = character_frame(&f);
+    assert(frame.action == ML_NONE && frame.emotion == EMO_JOY && frame.speech == .625f);
+    f.mascot_overlay.action = -1;
+    f.mascot_overlay.emotion = EMO_COUNT;
+    frame = character_frame(&f);
+    assert(frame.action == ML_NONE && frame.emotion == f.emotion);
+    f.card_n = 1;
+    assert(!character_frame(&f).external);
+    f.speech_card = true;
+    assert(character_frame(&f).external);
+    f.rub_in.down = true;
+    assert(!character_frame(&f).external);
+    face_init(&f);
+}
+
 int main(void) {
+    profile_selection();
+    character_inputs();
     mascot_home();
     silent_scroll();
     speech_caption();
