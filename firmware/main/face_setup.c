@@ -37,21 +37,25 @@ void face_set_setup(face_t *f, const uint8_t *mods, int n, int step, const char 
 #define SETUP_CARD_BOTTOM 426.f
 #define QR_INK 0xE6ECEAu  // nearly white on the black screen: no bright card to throw off a phone camera's exposure
 
-// Connecting: a ring with Tess's point running round it, a long trail behind (Plush: a turning arc).
+void draw_wifi(scene_t *s, float x, float y, uint32_t c, float a, float phase) {
+    sc_circle(s, x, y, 6, c, a);
+    for (int i = 0; i < 3; i++) {
+        float lit = phase < 0 ? 1 : clampf(sinf(phase - i * 0.9f) * 0.5f + 0.6f, 0.25f, 1);
+        sc_arc(s, x, y, 17 + i * 15, 0.78f, 7, PI, c, a * lit);
+    }
+}
+
+// Connecting: a ring with Tess's point running round it, a long trail behind.
 static void draw_connecting(face_t *f, scene_t *s, float cx, float cy, float a, uint32_t accent) {
     const float R = 104;
     float spin = f->t * 3.4f;
     sc_ring(s, cx, cy, R, 3, UI_SURFACE, a);
-    if (face_character(f) == CHARACTER_TESS) {
-        for (int k = 12; k >= 1; k--) {
-            float fade = (13 - k) / 13.f * a, ang = spin - k * .12f;
-            sc_glow_dot(s, cx + R * cosf(ang), cy + R * sinf(ang), 3 + fade * 4, rgb_scale(accent, fade * .9f), (uint8_t)(fade * 150));
-        }
-        float tw = .5f + .5f * sinf(f->t * 9);
-        sc_glow_dot(s, cx + R * cosf(spin), cy + R * sinf(spin), 7 + 2 * tw, rgb_mix(accent, UI_GOLD, tw * .5f), (uint8_t)(a * 255));
-    } else {
-        sc_arc(s, cx, cy, R, .7f, 6, spin - PI / 2, accent, a);
+    for (int k = 12; k >= 1; k--) {
+        float fade = (13 - k) / 13.f * a, ang = spin - k * .12f;
+        sc_glow_dot(s, cx + R * cosf(ang), cy + R * sinf(ang), 3 + fade * 4, rgb_scale(accent, fade * .9f), (uint8_t)(fade * 150));
     }
+    float tw = .5f + .5f * sinf(f->t * 9);
+    sc_glow_dot(s, cx + R * cosf(spin), cy + R * sinf(spin), 7 + 2 * tw, rgb_mix(accent, UI_GOLD, tw * .5f), (uint8_t)(a * 255));
     draw_wifi(s, cx, cy + 14, accent, a, f->t * 3);
 }
 
@@ -68,10 +72,10 @@ static void draw_sparks(face_t *f, scene_t *s, float cx, float cy) {
 
 // Result: a disc with the check (joined) or the alert (failed); it pops in.
 static void draw_result(face_t *f, scene_t *s, float cx, float cy, float a, uint32_t accent) {
-    float k = clampf(f->qr_t / .5f, 0, 1), pop = face_character(f) == CHARACTER_TESS ? .5f + .5f * (1 - (1 - k) * (1 - k) * (1 + 2.2f * k)) : 1.f;
+    float k = clampf(f->qr_t / .5f, 0, 1), pop = .5f + .5f * (1 - (1 - k) * (1 - k) * (1 + 2.2f * k));
     sc_circle(s, cx, cy, 84 * pop, accent, a);
     sc_icon(s, f->qr_step == 4 ? ICON_CHECK : ICON_CIRCLE_ALERT, cx, cy, 100 * pop, UI_INK, a);
-    if (f->qr_step == 4 && face_character(f) == CHARACTER_TESS) draw_sparks(f, s, cx, cy);
+    if (f->qr_step == 4) draw_sparks(f, s, cx, cy);
 }
 
 void draw_setup_card(face_t *f, scene_t *s) {

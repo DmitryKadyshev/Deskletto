@@ -391,7 +391,7 @@ static bool waiting_for_reply(void) {
 }
 
 bool app_games_available(void) {
-    return KUBIK_CHARACTER == CHARACTER_TESS && !g_face.mascot_skin && (s_online || s_offline_play) && power_is_active(s_power) && !s_setup && !s_pair_code[0] && !s_menu &&
+    return !g_face.mascot_skin && (s_online || s_offline_play) && power_is_active(s_power) && !s_setup && !s_pair_code[0] && !s_menu &&
         !app_lab_active() && app_games_flush_safe();
 }
 
@@ -433,8 +433,8 @@ static void spin_view(float q[4], float t) {
 }
 
 static void update_face_motion(face_t *f, int64_t t) {
-    input_view_active(face_character(f) == CHARACTER_TESS && !f->mascot_skin);
-    if (face_character(f) == CHARACTER_TESS && !f->mascot_skin) {
+    input_view_active(!f->mascot_skin);
+    if (!f->mascot_skin) {
         input_view_tilt(&f->tilt_x, &f->tilt_y);
         input_view_quat(f->view_q);
         if (t < s_debug_spin_until) spin_view(f->view_q, t / 1000.f);
@@ -451,7 +451,7 @@ static void update_face_motion(face_t *f, int64_t t) {
     app_game_probe_poll(f);
     static bool scripted_rub;
     bool scripting = t < s_debug_rub_until;
-    if (scripting || scripted_rub) input_rub_script(fmodf(t / 1000.f, 10.f), face_character(f) == CHARACTER_TESS, scripting);
+    if (scripting || scripted_rub) input_rub_script(fmodf(t / 1000.f, 10.f), true, scripting);
     scripted_rub = scripting;
     rub_input_t rub;
     input_rub(&rub);  // the face takes the finger's stroke (petting with effort)
@@ -460,12 +460,7 @@ static void update_face_motion(face_t *f, int64_t t) {
     f->rub_in.x = rub.x;
     f->rub_in.y = rub.y;
     f->rub_in.down = rub.down;
-    static int64_t motion_log;
-    if ((fabsf(f->loose_x) > 3 || fabsf(f->loose_y) > 3 || fabsf(f->body_dx) > 2) && t - motion_log > 300) {
-        motion_log = t;
-        ESP_LOGI(TAG, "face slide %.2f,%.2f -> loose %.0f,%.0f sway %.0f", f->slide_x, f->slide_y, f->loose_x,
-                 f->loose_y, f->body_dx);
-    }
+
 }
 
 static void update_sleep_emotion(face_t *f, face_mode_t mode, int64_t t) {

@@ -6,7 +6,6 @@
 #include <string.h>
 
 #include "font.h"
-#include "sprite.h"
 #include "tess.h"
 #include "face_math.h"
 #include "ui_text.h"
@@ -54,7 +53,7 @@ static void draw_live_status(const face_t *f, scene_t *s) {
 static void draw_menu_screen(face_t *f, scene_t *s) {
     if (f->status.open) draw_status(&f->status, s);
     else if (f->journal.open) event_journal_draw(&f->journal, s);
-    else if (f->agent.open) face_agent_draw(s, &f->agent, f->character == CHARACTER_TESS);
+    else if (f->agent.open) face_agent_draw(s, &f->agent, true);
     else {
         draw_menu(f, s);
         draw_bubble(f, s);
@@ -74,52 +73,13 @@ void face_init(face_t *f) {
     base_params(&f->cur);
     f->cur.v[P_LTL] = f->cur.v[P_LTR] = 1;
     f->target = f->cur;
-    if (face_character(f) == CHARACTER_TESS) tess_reset(f);
-    f->body_breath = 1;
-    f->body.cur = -1;
+    tess_reset(f);
     f->menu.pressed = -1;
     agent_menu_reset(&f->agent);
     f->cron_due = -1;
-    f->body.req = -1;
-    f->body.next_idle = 4;
-    f->body.exit_to = -1;
     f->sent_t = -1;
     f->pickup_t = -1;
-    f->scr_cx = 240;
-    f->scr_cy = 200;
-    f->scr_hw = 80;
-    f->scr_hh = 68;
-    f->scr_vis = 1;
-    if (face_character(f) == CHARACTER_PLUSH) {
-        for (int i = 0; i < BA_COUNT; i++) f->body.id[i] = (int8_t)sprite_find(k_body_names[i]);
-        if (f->body.id[BA_IDLE] < 0) f->body.id[BA_IDLE] = (int8_t)(sprite_ready() ? 0 : -1);
-        if (sprite_ready()) body_graph(&f->body);
-        body_request(f, BA_WAVE);
-    }
 }
-
-
-#ifndef ESP_PLATFORM
-// Tess starts as a spark and unfolds into the tesseract (tess_assemble).
-void face_set_character(face_t *f, character_t character) {
-    if ((unsigned)character >= CHARACTER_COUNT || face_character(f) == character) return;
-    f->character = character;
-    memset(&f->body, 0, sizeof f->body);
-    memset(f->parts, 0, sizeof f->parts);
-    f->body.cur = f->body.req = f->body.exit_to = -1;
-    f->body.next_idle = 4;
-    f->body_breath = 1;
-    f->body_dx = f->body_dy = f->body_vx = 0;
-    f->loose_x = f->loose_y = f->loose_vx = f->loose_vy = 0;
-    tess_reset(f);
-    for (int i = 0; i < BA_COUNT; i++)
-        f->body.id[i] = character == CHARACTER_PLUSH ? (int8_t)sprite_find(k_body_names[i]) : -1;
-    if (character == CHARACTER_PLUSH) body_graph(&f->body);
-}
-
-
-#endif
-
 void face_set_mode(face_t *f, face_mode_t m) {
     if (f->mode == m) return;
     face_mode_t old = f->mode;
@@ -127,7 +87,7 @@ void face_set_mode(face_t *f, face_mode_t m) {
     f->mode_t = 0;
     f->idle_t = 0;
     f->micro_left = 0;
-    if (face_character(f) == CHARACTER_TESS && !f->mascot_skin) {
+    if (!f->mascot_skin) {
         tess_set_mode(f, old, m);
         return;
     }
@@ -144,22 +104,15 @@ void face_set_mode(face_t *f, face_mode_t m) {
 }
 
 static void emotion_gesture(face_t *f, emotion_t e, float seconds) {
-    static const uint8_t gesture[EMO_COUNT] = {
-        [EMO_HAPPY] = BA_JOY + 1, [EMO_JOY] = BA_JOY + 1, [EMO_PROUD] = BA_JOY + 1,
-        [EMO_SURPRISED] = BA_SURPRISED + 1, [EMO_DIZZY] = BA_DIZZY + 1,
-        [EMO_ANGRY] = BA_ANGRY + 1, [EMO_CONFUSED] = BA_THINK + 1,
-        [EMO_THINKING] = BA_THINK + 1, [EMO_WINK] = BA_WAVE + 1,
-    };
-    if ((unsigned)e < EMO_COUNT && gesture[e]) body_request(f, (body_anim_t)(gesture[e] - 1));
     if (e == EMO_JOY || e == EMO_PROUD || e == EMO_SURPRISED) f->hop_v -= 140;
     if (e == EMO_DIZZY) f->dizzy_t = seconds > 0 ? seconds : 2.5f;
 }
 
 void face_set_emotion(face_t *f, emotion_t e, float seconds) {
-    if (face_character(f) == CHARACTER_TESS && !f->mascot_skin && (f->mode == MODE_OFFLINE || f->tess_fallen)) return;
+    if (!f->mascot_skin && (f->mode == MODE_OFFLINE || f->tess_fallen)) return;
     f->emotion = e;
     f->emotion_left = seconds > 0 ? seconds : -1;
-    if (face_character(f) == CHARACTER_TESS && !f->mascot_skin) {
+    if (!f->mascot_skin) {
         tess_emotion(f, e, seconds);
         return;
     }
@@ -195,37 +148,13 @@ static int tapped_eye(const face_t *f, float x, float y) {
 
 static void face_tap(face_t *f, float x, float y) {
     // Tapping an eye makes it squeeze; tapping elsewhere tickles.
-    if (has_body(f)) {
-        // panel -> face space (inverse of the transform used in face_draw)
-        float k = fminf(f->scr_hw / 185.f, f->scr_hh / 135.f);
-        float dx = x - f->scr_cx, dy = y - f->scr_cy;
-        float c = cosf(f->scr_ang), sn = sinf(f->scr_ang);
-        bool on_screen = fabsf(dx) < f->scr_hw + 10 && fabsf(dy) < f->scr_hh + 10;
-        x = CX + (dx * c + dy * sn) / k;
-        y = 262.f + (-dx * sn + dy * c) / k;
-        if (!on_screen) {
-            // body tickle: a hop, sometimes a shy squirm or a wave
-            f->hop_v -= 110;
-            float r = frand(f);
-            if (r < 0.3f) body_request(f, BA_SHY);
-            else if (r < 0.5f) body_request(f, BA_WAVE);
-            face_set_emotion(f, EMO_HAPPY, 1.2f);
-            f->body.req = f->body.req == BA_JOY ? -1 : f->body.req;  // no full jump for a tickle
-            return;
-        }
-    }
     int hit = tapped_eye(f, x, y);
     if (hit >= 0) {
         f->poke_eye_t[hit] = 0.45f;
         f->hop_v -= 60;
     } else {
         face_set_emotion(f, EMO_JOY, 1.3f);
-        if (has_body(f)) {
-            f->body.req = -1;  // joy face + hop, keep the body
-            f->hop_v -= 80;
-        } else {
-            face_spawn(f, 1, x, y);
-        }
+        face_spawn(f, 1, x, y);
     }
     f->look_tx = clampf((x - CX) * 0.12f, -26, 26);
     f->look_ty = clampf((y - 240) * 0.08f, -18, 18);
@@ -257,7 +186,6 @@ static void face_event_action(face_t *f, face_event_t ev, float x) {
     case FEV_NOTIFY:
         f->notify_t = 1.2f;
         face_set_emotion(f, EMO_SURPRISED, 0.9f);
-        body_request(f, BA_WAVE);
         break;
     case FEV_NOT_HEARD:
         face_set_emotion(f, EMO_CONFUSED, 2.2f);
@@ -266,7 +194,6 @@ static void face_event_action(face_t *f, face_event_t ev, float x) {
         face_set_emotion(f, EMO_SAD, 2.5f);
         break;
     case FEV_WAKE:
-        body_request(f, BA_WAVE);
         f->hop_v -= 120;
         f->blink_phase = 0;
         f->next_blink = 0.3f;
@@ -302,7 +229,7 @@ void face_event(face_t *f, face_event_t ev, float x, float y) {
     if (f->mascot_skin && f->mode == MODE_IDLE && !f->menu.open && !f->live_active) {
         if (mascot_event(f, ev)) return;
     }
-    if (face_character(f) == CHARACTER_TESS && !f->mascot_skin) {
+    if (!f->mascot_skin) {
         tess_event(f, ev, x, y);
         return;
     }
@@ -354,11 +281,8 @@ static void draw_agent_progress(face_t *f, scene_t *s) {
 }
 
 static void draw_tess_screen(face_t *f, scene_t *s) {
-#if defined(ESP_PLATFORM) || defined(KUBIK_MASCOT_TEST)
     if (f->mascot_skin) mascot_layout_draw(f, s);
-    else
-#endif
-    tess_draw(f, s);
+    else tess_draw(f, s);
     draw_cron(f, s);
     if (!f->mascot_skin && f->offline_k > .01f) {  // no connection: its icon where the cron clock goes, instead of a bubble
         if (f->offline_icon) f->offline_icon_last = f->offline_icon;
@@ -372,11 +296,8 @@ static void draw_tess_screen(face_t *f, scene_t *s) {
     draw_menu_fade(f, s);
     if (!f->offline_icon || f->bub_icon != f->offline_icon ||
         strcmp(f->bub_text, str(STR_WAITING_FOR_TIME)) == 0) {
-#if defined(ESP_PLATFORM) || defined(KUBIK_MASCOT_TEST)
         if (f->mascot_skin) mascot_status_draw(f, s);
-        else
-#endif
-        draw_bubble(f, s);
+        else draw_bubble(f, s);
     }
 }
 
@@ -397,10 +318,5 @@ void face_draw(face_t *f, scene_t *s) {
         draw_menu_screen(f, s);
         return;
     }
-    if (face_character(f) == CHARACTER_TESS) {
-        draw_tess_screen(f, s);
-        return;
-    }
-    face_plush_draw(f, s, face_color(f));
-    draw_event_overlay(f, s);
+    draw_tess_screen(f, s);
 }

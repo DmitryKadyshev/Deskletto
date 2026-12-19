@@ -91,14 +91,14 @@ static void test_startup_restores_after_face_initialization(void) {
     sequence = initialized_at = restored_at = 0;
     initialize_home_face();
     assert(g_face.init_calls == 1 && initialized_at == 1);
-    if (KUBIK_CHARACTER == CHARACTER_TESS)
-        assert(g_face.progress == 0x2d && g_face.sky == 0x777 && restored_at == 2 && restored_at > initialized_at);
-    else assert(g_face.progress == 0 && g_face.sky == 0 && restored_at == 0);
+    assert(g_face.mascot_skin == g_settings.mascot_skin);
+    assert(g_face.progress == 0x2d && g_face.sky == 0x777 && restored_at == 2 && restored_at > initialized_at);
 }
 
 int main(void) {
-    if (KUBIK_CHARACTER == CHARACTER_TESS) test_game_availability_is_live_and_preemptible();
-    else { reset_availability(); assert(!app_games_available()); }
+    test_game_availability_is_live_and_preemptible();
+    test_startup_restores_after_face_initialization();
+    g_settings.mascot_skin = true;
     test_flush_waits_for_live_audio_and_agent_reply();
     test_startup_restores_after_face_initialization();
     puts("Tess app runtime: live availability gates and pre-frame progress restore passed");

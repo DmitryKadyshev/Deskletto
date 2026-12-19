@@ -21,22 +21,6 @@ R_HOT void render_raster_window(const scene_t *s, uint16_t *buf, int dx0, int dx
     uint32_t td = R_NOW();
     if (s->dots_n) render_raster_dots(s, buf, dx0, dx1, y0, y1);
     shapes_us += R_NOW() - td;
-    bool drawn = s->dots_n > 0;
-    bool glass = render_glass_intersects(dx0, dx1, y0, y1);
-    for (int i = 0; i < s->n; i++) {
-        const prim_t *p = &s->p[i];
-        if (glass && i == s->glass_a) render_glass_snapshot(buf, bw);
-        if (glass && i == s->glass_b) {
-            uint32_t tg = R_NOW();
-            render_glass_restore(buf, dx0, bw, y0, y1);
-            glass = false;
-            glass_us += R_NOW() - tg;
-        }
-        drawn = render_raster_primitive(s, p, buf, dx0, bw, y0, y1, drawn);
-    }
-    if (glass) {
-        uint32_t tg = R_NOW();
-        render_glass_restore(buf, dx0, bw, y0, y1);
-        glass_us += R_NOW() - tg;
-    }
+    for (int i = 0; i < s->n; i++)
+        render_raster_primitive(s, &s->p[i], buf, dx0, bw, y0, y1);
 }

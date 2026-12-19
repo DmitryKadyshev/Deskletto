@@ -16,7 +16,7 @@
 static const char *TAG = "app";
 
 bool app_offline_play_button(void) {
-    if (KUBIK_CHARACTER != CHARACTER_TESS || s_online || s_setup || s_pair_code[0]) return false;
+    if (s_online || s_setup || s_pair_code[0]) return false;
     face_lock();
     if (g_face.mascot_skin) { face_unlock(); return false; }
     bool sky_ended = tess_games_end_sky(&g_face);
@@ -31,8 +31,7 @@ bool app_offline_play_button(void) {
 
 static bool fallen_character(void) {
     face_lock();
-    bool fallen = face_character(&g_face) == CHARACTER_TESS &&
-        ((!g_face.mascot_skin && g_face.tess_fallen) || g_face.mode == MODE_OFFLINE);
+    bool fallen = (!g_face.mascot_skin && g_face.tess_fallen) || g_face.mode == MODE_OFFLINE;
     face_unlock();
     return fallen;
 }

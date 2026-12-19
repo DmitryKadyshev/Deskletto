@@ -343,7 +343,7 @@ def check_character_symbols():
     assert {'tls_calloc', 'tls_free', 'tls_mem_speech', 'audio_tts_begin'} <= symbols
     check_wake_workspace(symbols)
     tess = {'tess_draw', 'tess_update', 'tess_sound_mix', 'tess_reset', 'app_wake_init', 'app_wake_listening'}
-    plush = {'face_plush_draw', 'body_update', 'assets_pcm'}
+    plush = {'face_plush_draw', 'body_update', 'assets_pcm', 'assets_sprites', 'sprite_init', 'scene_glass_begin'}
     required, absent = tess, plush
     # Tess uses local VAD and wake-word inference.
     assert {'assets_init', 'vad_create_with_param', 'app_voice_start_capture'} <= symbols

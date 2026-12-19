@@ -32,7 +32,7 @@ static void handle_boot_short(void) {
         // BOOT assembles offline points into an explicit, interactive local toy.
     } else {
         face_lock();
-        if (KUBIK_CHARACTER != CHARACTER_TESS || !tess_games_end_sky(&g_face)) face_card(&g_face, NULL);
+        if (!tess_games_end_sky(&g_face)) face_card(&g_face, NULL);
         face_unlock();
     }
     disp_wake();

@@ -102,28 +102,6 @@ typedef struct {
 
 #define FACE_MAX_PARTICLES 10
 
-// Body animations (sprite pack names, see tools/sprites/clips.json).
-typedef enum {
-    BA_IDLE = 0, BA_WAVE, BA_LISTEN, BA_THINK, BA_TALK, BA_JOY, BA_LOVE, BA_SAD, BA_SURPRISED, BA_SLEEP, BA_DIZZY,
-    BA_ANGRY, BA_SHY, BA_COUNT
-} body_anim_t;
-
-typedef struct {
-    int8_t id[BA_COUNT];  // sprite anim index per body_anim_t (-1 = missing)
-    int cur;              // body_anim_t playing, -1 = resting in the neutral pose
-    float pos;            // frame position
-    int dir;              // +1 forward, -1 rewinding
-    bool oneshot;         // playing through once (not held)
-    bool leaving;         // heading back to the neutral pose
-    int req;              // pending one-shot request, -1 = none
-    float rest;           // seconds resting in the neutral pose
-    float next_idle;      // rest time before the next idle fidget
-    float frame;          // fractional source-frame position shown this tick
-    int anim;             // sprite anim index shown this tick
-    float vel;            // playback speed, frames/s (signed): eases, never jumps
-    int exit_k, exit_to;  // leaving: the frame to cut at, and towards which body anim (-1 = none)
-} body_t;
-
 // Settings menu, drawn instead of the character (a long BOOT press opens it).
 typedef enum { MENU_VOLUME = 0, MENU_BRIGHT, MENU_ACTIONS, MENU_AGENT, MENU_GUIDE, MENU_STATUS, MENU_UI_VOLUME, MENU_EVENTS, MENU_DISPLAY, MENU_DISPLAY_MODE, MENU_DISPLAY_TIMEOUT, MENU_DISPLAY_IDLE, MENU_DISPLAY_BACK, MENU_DISPLAY_LANGUAGE, MENU_DISPLAY_TOY, MENU_DISPLAY_PERSONALITY, MENU_ROWS } menu_row_t;
 typedef enum { MT_POWER = 0, MT_RESET, MT_COUNT } menu_text_t;
@@ -217,7 +195,6 @@ typedef struct {
 } tess_mood_t;
 
 typedef struct {
-    character_t character;
     int reset_step, owner_code;
     float mascot_scale, mascot_y; // eased layout, zero until first draw
     mascot_life_t life;
@@ -257,8 +234,8 @@ typedef struct {
     mood_machine_t mood;                              // Tess's mood: what lasts of what happened to it (mood.c)
     tess_style_t style;                               // ... and what it asks of the body now (tess_feel.c)
     tess_feel_t feel;                                 // ... the events waiting for it, and the word it is about to say
-    rub_t rub;                                        // petting effort (both characters)
-    bool rub_love;                                    // the love on show came from rubbing (Plush: no hug clip, see face_body.c)
+    rub_t rub;                                        // petting effort
+    bool rub_love;                                    // current love reaction came from rubbing
     rub_input_t rub_in;                               // input: the finger's stroke since the last update (consumed by it)
     bool tess_fallen;                                 // offline: loose particles lying where gravity pulls
     uint8_t tess_contact_wait[TESS_N], tess_contact_cursor;
@@ -283,10 +260,6 @@ typedef struct {
     float jolt_dvx, jolt_dvy;  // input: velocity change since the last update, g*s (screen axes)
     bool dark;             // input: the panel is off, so only clocks and timers advance
     bool dimmed;           // input: the screen is dimmed or asleep: the character makes no sound of her own
-    // The face is loose inside its glass: jolts knock it about, it bounces off the edge once.
-    float loose_x, loose_y, loose_vx, loose_vy;  // design px, px/s
-    float squash_x, squash_y;                    // brief flattening after hitting the edge
-    bool loose_arm_x, loose_arm_y;               // the next edge hit still bounces
     float slide_x, slide_y;                      // input: gravity's pull along the screen, g
     float grav_x, grav_y;                        // input: gravity along the screen, absolute, g (x right, y down)
     bool battery_low, charging, battery_present, usb_power;
@@ -314,16 +287,6 @@ typedef struct {
     particle_t parts[FACE_MAX_PARTICLES];
     float spawn_t;
     uint32_t rng;
-    body_t body;
-    // Face screen of the current frame in panel pixels (valid when sprites are present).
-    float scr_cx, scr_cy, scr_hw, scr_hh, scr_ang, scr_vis;
-    bool scr_has_quad;
-    float scr_quad[8];  // where the face design rectangle lands (perspective track), panel px
-    bool scr_has_glass;
-    float scr_gx, scr_gy, scr_gr[24];  // the visible glass outline (sprite_screen_t), panel px
-    float body_breath;  // vertical scale of the settled sleep pose
-    float body_dy;  // procedural hop applied to the sprite
-    float body_dx, body_vx;  // sway: the plush lags behind a jolt and wobbles back (panel px, px/s)
     // Setup card (MODE_SETUP), shown instead of the body: a title, the QR as
     // large as fits (or a "connecting" sign) and one detail line under it.
     const uint8_t *qr;
@@ -363,19 +326,7 @@ typedef struct {
     float offline_k;                 // Tess: its corner icon fade 0..1
 } face_t;
 
-static inline character_t face_character(const face_t *f) {
-#ifdef ESP_PLATFORM
-    (void)f;
-    return (character_t)KUBIK_CHARACTER;
-#else
-    return f->character;
-#endif
-}
-
-void face_init(face_t *f);  // call after sprite_init()
-#ifndef ESP_PLATFORM
-void face_set_character(face_t *f, character_t character);  // Native previews only.
-#endif
+void face_init(face_t *f);
 void face_set_mode(face_t *f, face_mode_t m);
 void face_set_emotion(face_t *f, emotion_t e, float seconds);
 void face_event(face_t *f, face_event_t ev, float x, float y);

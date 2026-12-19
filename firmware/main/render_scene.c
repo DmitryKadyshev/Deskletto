@@ -28,8 +28,6 @@ void scene_begin(scene_t *s, uint16_t bg) {
     s->bg = bg;
     s->xf_on = false;
     s->xf_clip = -1;
-    s->glass_a = s->glass_b = -1;
-    s->glass_n = 0;
     s->text_n = 0;
     s->edge_w = 0;
 }
@@ -92,15 +90,6 @@ static void xf_prep(scene_t *s, float x, float y, float c, float n) {
 
 void scene_xform_off(scene_t *s) { s->xf_on = false; }
 
-void scene_glass_begin(scene_t *s, float cx, float cy, const float *r, int n) {
-    s->glass_a = (int8_t)s->n;
-    s->glass_b = -1;
-    s->glass_n = r ? (int8_t)(n < 24 ? n : 24) : 0;
-    s->glass_cx = cx;
-    s->glass_cy = cy;
-    for (int i = 0; i < s->glass_n; i++) s->glass_r[i] = r[i];
-}
-void scene_glass_end(scene_t *s) { s->glass_b = s->glass_a >= 0 && s->n > s->glass_a ? (int8_t)s->n : -1; }
 
 void scene_clip_all(scene_t *s, const prim_t *clip) { s->xf_clip = clip ? (int8_t)(clip - s->p) : -1; }
 
@@ -313,24 +302,6 @@ prim_t *sc_icon(scene_t *s, int icon, float x, float y, float size, uint32_t rgb
     p->bx1 = (int16_t)imin(x1, R_W * R_SCALE - 1);
     p->by1 = (int16_t)imin(y1, R_H * R_SCALE - 1);
     s_extent[p - s->p] = -2.f;  // preset full-resolution overlay bounds
-    return p;
-}
-
-prim_t *sc_image(scene_t *s, uint32_t id, int x, int y, int bx0, int by0, int bx1, int by1, float alpha) {
-    if (s->n >= R_MAX_PRIMS || alpha <= 0.004f) return NULL;
-    prim_t *p = &s->p[s->n++];
-    memset(p, 0, sizeof(*p));
-    p->kind = PK_SPRITE;
-    p->alpha = alpha >= 1.f ? 255 : (uint8_t)(alpha * 255.f);
-    p->a = (int32_t)id;
-    p->cx = x;
-    p->cy = y;
-    p->clip = -1;
-    p->bx0 = (int16_t)imax(bx0, 0);
-    p->by0 = (int16_t)imax(by0, 0);
-    p->bx1 = (int16_t)imin(bx1, R_W * R_SCALE - 1);
-    p->by1 = (int16_t)imin(by1, R_H * R_SCALE - 1);
-    s_extent[p - s->p] = -2.f;  // bbox preset
     return p;
 }
 

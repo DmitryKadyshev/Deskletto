@@ -1,12 +1,6 @@
 #include "face_internal.h"
 
-// Rubbing takes effort (the meter is rub.c): Plush notices, giggles and squirms, blushes with squinting eyes, and
-// wiggles; only a few seconds of vigorous rubbing on the belly make him love it. Each stage has three variants, one
-// picked at random for a while and never the one it just did. One swipe gets a blink and a small hop (face.c).
-#define BELLY_X0 150.f  // panel px: the belly of the plush body, below the screen
-#define BELLY_X1 330.f
-#define BELLY_Y0 290.f
-#define BELLY_Y1 450.f
+// Petting progresses through different reactions as effort increases.
 enum { NOTICE_GLANCE, NOTICE_TILT, NOTICE_HOP };
 enum { GIGGLE_BOUNCE, GIGGLE_LOPSIDED, GIGGLE_SHIMMY };
 enum { BLUSH_SQUINT, BLUSH_AWAY, BLUSH_LAUGH };
@@ -15,13 +9,8 @@ enum { WIGGLE_SIDES, WIGGLE_BOUNCE, WIGGLE_BOTH };
 static const float k_move_s[RUB_STAGES][2] = {{0, 0}, {1.5f, 2.3f}, {1.4f, 2.2f}, {1.5f, 2.4f}, {1.f, 1.6f}};
 static const float k_beat_hz[RUB_STAGES] = {0, 0, 3.f, 1.8f, 4.5f};  // giggle hops, blush bobs, wiggle hops
 
-// How ticklish the spot under the finger is, 0..1: the belly, a little on the screen face, elsewhere not at all.
 static float finger_area(const face_t *f) {
-    float x = f->rub_in.x, y = f->rub_in.y;
-    if (face_character(f) == CHARACTER_TESS) return hypotf(x - 240, y - 255) < 220 ? 1.f : 0.f;  // on the cloud
-    if (!has_body(f)) return hypotf(x - 240, y - 250) < 190 ? 1.f : .2f;
-    if (x > BELLY_X0 && x < BELLY_X1 && y > BELLY_Y0 && y < BELLY_Y1) return 1.f;
-    return fabsf(x - f->scr_cx) < f->scr_hw && fabsf(y - f->scr_cy) < f->scr_hh ? .35f : 0.f;
+    return hypotf(f->rub_in.x - 240, f->rub_in.y - 255) < 220 ? 1.f : 0.f;
 }
 
 static void start_move(face_t *f) {
@@ -35,12 +24,12 @@ static void start_move(face_t *f) {
     if (r->stage == RUB_BLUSH && r->move == BLUSH_AWAY) f->next_saccade = 2.f;
 }
 
-// Which moves of a stage hop the plush, as a bit mask over the move numbers. He never slides sideways: the whole body
+// Which moves of a stage trigger a hop, as a bit mask over the move numbers. He never slides sideways: the whole body
 // shifting redraws most of the panel every frame, more than the link can carry at 30 fps; the face tilts instead.
 #define MOVE(m) (1 << (m))
 static const uint8_t k_hop[RUB_STAGES] = {0, 0, MOVE(GIGGLE_BOUNCE) | MOVE(GIGGLE_LOPSIDED), 7, MOVE(WIGGLE_BOUNCE) | MOVE(WIGGLE_BOTH)};
 
-// The rhythm of the reaction: hops of the whole plush, on the beat of the stage.
+// The rhythm of the reaction: hops, on the beat of the stage.
 static void beat(face_t *f, float dt) {
     const rub_t *r = &f->rub;
     float hz = k_beat_hz[r->stage];
@@ -67,7 +56,7 @@ void face_rub_update(face_t *f, float dt) {
     in->path = 0;
     in->turns = 0;
     if (f->emotion != EMO_LOVE) f->rub_love = false;
-    if ((!f->mascot_skin && face_character(f) != CHARACTER_PLUSH) || !ready) return;
+    if (!f->mascot_skin || !ready) return;
     if (r->joy) reward(f);
     if (r->stage && f->emotion == EMO_NEUTRAL) {
         if (rub_move_due(r, dt)) {

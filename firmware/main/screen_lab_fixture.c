@@ -22,21 +22,13 @@ bool screen_lab_entry(bool unlocked, int x, int y) { return unlocked && x >= 20 
 
 static bool growth_preview(int screen) { return screen >= LAB_GROW_POINT && screen <= LAB_GROW_TESSERACT; }
 static bool game_preview(int screen) { return screen >= LAB_PLAY_PLUCK && screen <= LAB_PLAY_SELF; }
-static bool tess_preview_only(screen_lab_t *lab) {
-    if (face_character(&lab->face) == CHARACTER_TESS) return true;
-    face_card(&lab->face, "Tess game preview only. Use a Tess build to inspect this screen.");
-    return false;
-}
-
 static void apply_growth_preview(screen_lab_t *lab, int screen) {
     static const uint8_t progress[] = {0, 1, 7, TESS_PROGRESS_MASK};
-    if (!tess_preview_only(lab)) return;
     tess_games_restore(&lab->face, progress[screen - LAB_GROW_POINT]);
     tess_games_set_available(&lab->face, true);
 }
 
 static void apply_game_preview(screen_lab_t *lab, int screen) {
-    if (!tess_preview_only(lab)) return;
     tess_games_restore(&lab->face, TESS_PROGRESS_MASK);
     tess_games_set_available(&lab->face, true);
     // Her play moves her assembled dots: let a fresh fixture form first (bounded, Lab only).
@@ -133,9 +125,8 @@ void screen_lab_dispose(screen_lab_t *lab) {
     agent_menu_clear_catalog(&lab->face.agent);
     tess_games_set_available(&lab->face, false);
 }
-void screen_lab_init(screen_lab_t *lab, int character) {
+void screen_lab_init(screen_lab_t *lab) {
     memset(lab, 0, sizeof *lab);
-    lab->character = character;
     lab->selected = -1;
     lab->volume = 60; lab->ui_volume = 50; lab->brightness = 75;
     screen_lab_select(lab, -1);
@@ -148,9 +139,6 @@ void screen_lab_select(screen_lab_t *lab, int screen) {
     face_t *f = &lab->face;
     screen_lab_dispose(lab);
     face_init(f);
-#ifndef ESP_PLATFORM
-    face_set_character(f, lab->character);
-#endif
     face_set_mode(f, MODE_IDLE);
     face_set_power(f, true, 76, false, true);
     if (screen == LAB_EVENT_LOG) settings(f, lab);

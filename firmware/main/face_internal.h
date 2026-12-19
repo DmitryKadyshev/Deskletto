@@ -6,7 +6,6 @@
 #include "face_math.h"
 #include "face_agent.h"
 #include "font.h"
-#include "sprite.h"
 #include "tess.h"
 #define PI 3.14159265f
 #define CX 240.f
@@ -25,21 +24,16 @@ enum {
 #define COL_REC 0xFF3B30u
 #define COL_CHEEK 0xFF5C8Au
 #define COL_WHITE 0xFFFFFFu
-#define COL_PLUSH 0xF2EADCu
+#define COL_CREAM 0xF2EADCu
 #define COL_INK 0x15171Bu
 
 
 void base_params(face_params_t *params);
 void compute_target(face_t *face);
-void face_rub_update(face_t *face, float dt);                // the effort meter of both characters, and Plush's reactions
+void face_rub_update(face_t *face, float dt);
 void face_rub_params(const face_t *face, face_params_t *params);
-void body_graph(const body_t *body);
-void body_request(face_t *face, body_anim_t animation);
-void body_update(face_t *face, float dt);
 void card_update(face_t *face, float dt);
 void draw_card(face_t *face, scene_t *scene);
-extern const char *const k_body_names[BA_COUNT];
-static inline bool has_body(const face_t *face) { return face_character(face) == CHARACTER_PLUSH && face->body.id[BA_IDLE] >= 0; }
 
 #define MENU_SWAP 0.45f
 #define CRON_X 426.f
@@ -59,8 +53,6 @@ void draw_menu_fade(face_t *face, scene_t *scene);
 void draw_cron(face_t *face, scene_t *scene);
 void draw_battery(face_t *face, scene_t *scene, bool menu);
 void draw_bubble(face_t *face, scene_t *scene);
-uint32_t face_color(face_t *face);
-void face_plush_draw(face_t *face, scene_t *scene, uint32_t color);
 
 void face_mascot_draw(face_t *face, scene_t *scene);
 

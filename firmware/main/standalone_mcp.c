@@ -49,7 +49,6 @@ bool standalone_web_ready(void) { return atomic_load(&listening); }
 bool standalone_mcp_listening(void) { return enabled && standalone_web_ready(); }
 
 void standalone_mcp_load(void) {
-    if (KUBIK_CHARACTER!=CHARACTER_TESS) return;
     bool present=false;
     enabled=owner_load()==ESP_OK && owner_token_load(agent_digest,&present)==ESP_OK && present;
     // Standalone targets the modified Tess face, including older NVS profiles.
@@ -59,7 +58,7 @@ void standalone_mcp_load(void) {
 void standalone_mcp_config(cJSON *j, char *reply, size_t cap) {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(j, "enabled");
     const char *key = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(j, "token"));
-    if (KUBIK_CHARACTER != CHARACTER_TESS || !cJSON_IsBool(item) || (cJSON_IsTrue(item) && !mcp_token_valid(key))) {
+    if (!cJSON_IsBool(item) || (cJSON_IsTrue(item) && !mcp_token_valid(key))) {
         snprintf(reply, cap, "{\"ok\":false,\"error\":\"enabled boolean and 64 lowercase hex token required\"}");
         return;
     }
@@ -448,7 +447,6 @@ static void start_http_server(void) {
 }
 
 void standalone_mcp_tick(void) {
-    if (KUBIK_CHARACTER != CHARACTER_TESS) return;
     bool ready = !paused && station_ready();
     if (!ready || (server && !atomic_load(&listening))) {
         owner_pair_cancel();

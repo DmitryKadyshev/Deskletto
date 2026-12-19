@@ -1,5 +1,5 @@
 // Petting takes effort: how hard and how long a finger rubs a character builds an "affection" meter that fades
-// when the rubbing stops. Portable C, shared by Plush, Tess, the touch task and the simulator's gesture tests.
+// when the rubbing stops. Portable C, shared by Tess, the touch task and the simulator's gesture tests.
 #pragma once
 
 #include <stdbool.h>

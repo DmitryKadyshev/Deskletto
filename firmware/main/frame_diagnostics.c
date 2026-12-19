@@ -76,7 +76,7 @@ void frame_diagnostics_reply(char *reply, size_t capacity) {
         status_json_integer(&json, "active", snapshot.active);
         status_json_integer(&json, "slow_frames", snapshot.slow_frames);
         status_json_integer(&json, "deadline_misses", snapshot.deadline_misses);
-        status_json_string(&json, "character", character_name(KUBIK_CHARACTER));
+        status_json_string(&json, "character", DEVICE_CHARACTER);
     } else status_json_string(&json, "error", "frame diagnostics timed out");
     if (!status_json_end(&json)) snprintf(reply, capacity, "{\"ok\":false}");
     xSemaphoreGive(s_reader);

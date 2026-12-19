@@ -18,7 +18,7 @@ static bool visible(const face_t *f) {
     return !f->dark && !f->menu.open && f->menu.k < .45f && f->mode != MODE_SETUP;
 }
 bool tess_games_eligible(const face_t *f) {
-    return !f->mascot_skin && f->tess_games.ready && f->tess_games.available && face_character(f) == CHARACTER_TESS &&
+    return !f->mascot_skin && f->tess_games.ready && f->tess_games.available &&
         visible(f) && f->mode == MODE_IDLE && !f->live_active && !f->card_n && !f->card_hold &&
         !f->tess_fallen && f->emotion != EMO_SLEEPY;
 }
@@ -127,7 +127,7 @@ bool tess_games_start(face_t *f, tess_preview_t play, unsigned tier) {
         tess_gather_track(f, 0);
         return tess_gather_try_start(f);
     case TESS_PLAY_SELF: g->self_wait = 0; return true;
-    case TESS_PLAY_SKY: return KUBIK_CHARACTER == CHARACTER_TESS && tess_sky_start(f);
+    case TESS_PLAY_SKY: return tess_sky_start(f);
     default: return false;
     }
 }
@@ -159,7 +159,7 @@ static bool agent_event(face_event_t event) {
 }
 // With no round going: a tap may answer her invitation or pluck her; petting soothes her.
 static bool idle_event(face_t *f, face_event_t event, float x, float y) {
-    if (KUBIK_CHARACTER == CHARACTER_TESS && event == FEV_TAP && tess_sky_tap(f, x, y)) return true;
+    if (event == FEV_TAP && tess_sky_tap(f, x, y)) return true;
     if (event == FEV_TAP) pluck_tap(f, x, y);
     if (event == FEV_PET) tess_temper_feel(f, 0, -.25f, -.25f, .15f);
     return false;
@@ -239,17 +239,17 @@ static void advance(face_t *f, float dt) {
     tess_play_waves(f, dt);
     if (g->game == TESS_GAME_STRETCH) tess_stretch_update(f, dt);
     else if (g->game == TESS_GAME_GATHER) tess_gather_update(f, dt);
-    else if (KUBIK_CHARACTER == CHARACTER_TESS && g->game == TESS_GAME_SKY) tess_sky_update(f, dt);
+    else if (g->game == TESS_GAME_SKY) tess_sky_update(f, dt);
     else if (!g->game && quiet(f)) tess_self_update(f, dt);
 }
 void tess_games_update(face_t *f, float dt) {
     tess_games_t *g = &f->tess_games;
-    if (!g->ready || face_character(f) != CHARACTER_TESS || !isfinite(dt) || dt <= 0) return;
+    if (!g->ready || !isfinite(dt) || dt <= 0) return;
     dt = fminf(dt, .1f);
     bool allowed = tess_games_eligible(f);
     if (!allowed) stop_all(g);
     if (!f->rub_in.down && !allowed) g->finger_down = false;
-    if (KUBIK_CHARACTER == CHARACTER_TESS) tess_sky_tick(f, dt);
+    tess_sky_tick(f, dt);
     if (!visible(f)) return;  // preemption above still runs when rendering is paused
     g->pulse = fmaxf(0, g->pulse - dt * 3.f);
     if (allowed) advance(f, dt);

@@ -36,14 +36,13 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     fixture = (ROOT / "firmware/sim/tess_app_runtime_test.c").read_text()
     fixture = fixture.replace("/* PRODUCTION_GAMES_AVAILABLE */", availability)
     fixture = fixture.replace("/* PRODUCTION_HOME_FACE_INIT */", bootstrap)
-    for character, defines in (("tess", []), ("plush", ["-DKUBIK_CHARACTER=0"])):
-        runtime_c = Path(tmp) / f"tess-app-{character}.c"
-        runtime_c.write_text(fixture)
-        runtime_exe = Path(tmp) / f"tess-app-{character}"
-        subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                        "-fsanitize=address,undefined", "-Ifirmware/main", *defines, str(runtime_c), "-o", str(runtime_exe)],
-                       cwd=ROOT, check=True)
-        subprocess.run([str(runtime_exe)], cwd=ROOT, check=True)
+    runtime_c = Path(tmp) / "tess-app.c"
+    runtime_c.write_text(fixture)
+    runtime_exe = Path(tmp) / "tess-app"
+    subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                    "-fsanitize=address,undefined", "-Ifirmware/main", str(runtime_c), "-o", str(runtime_exe)],
+                   cwd=ROOT, check=True)
+    subprocess.run([str(runtime_exe)], cwd=ROOT, check=True)
 
     mailbox_exe = str(Path(tmp) / "mailbox-test")
     subprocess.run([

@@ -36,7 +36,7 @@ bool app_lab_open(void) {
     if (!available()) return false;
     screen_lab_t *lab = calloc(1, sizeof *lab);
     if (!lab) return false;
-    screen_lab_init(lab, KUBIK_CHARACTER);
+    screen_lab_init(lab);
     face_lock();
     if (s_lab) { face_unlock(); free(lab); return false; }
     s_lab = lab;

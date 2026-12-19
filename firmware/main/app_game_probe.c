@@ -78,7 +78,7 @@ static bool sky_start(cJSON *j) {
     return true;
 }
 void app_game_probe_poll(face_t *f) {
-    int request = KUBIK_CHARACTER == CHARACTER_TESS ? atomic_exchange(&s_sky_request, 0) : 0;
+    int request = atomic_exchange(&s_sky_request, 0);
     if (!request) return;
     f->tess_games.sky_elements = (uint8_t)(request >> 8);
     f->tess_games.sky_skill = (uint8_t)request;
@@ -129,13 +129,11 @@ static bool pointer(cJSON *j) {
 }
 static bool sky_event(cJSON *j, const char *event, char *reply, size_t cap) {
     if (!strcmp(event, "sky-state")) {
-        if (KUBIK_CHARACTER == CHARACTER_TESS) sky_state(reply, cap);
-        else snprintf(reply, cap, "{\"ok\":true,\"active\":false}");
+        sky_state(reply, cap);
         return true;
     }
     if (strcmp(event, "sky-start") && strcmp(event, "sky-solve") && strcmp(event, "sky-restore")) return false;
-    bool ok = KUBIK_CHARACTER == CHARACTER_TESS &&   // (Plush has no Skies, and links none of it)
-        (!strcmp(event, "sky-start") ? sky_start(j) : !strcmp(event, "sky-solve") ? sky_solve() : sky_restore());
+    bool ok = (!strcmp(event, "sky-start") ? sky_start(j) : !strcmp(event, "sky-solve") ? sky_solve() : sky_restore());
     snprintf(reply, cap, "{\"ok\":%s}", ok ? "true" : "false");
     return true;
 }

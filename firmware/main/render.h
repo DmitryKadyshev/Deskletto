@@ -6,13 +6,13 @@
 // antialiased edge is evaluated per pixel. Work is proportional to shape
 // perimeter, not area.
 //
-// Scenes use 480px design coordinates, then compose at native sprite resolution
+// Scenes use 480px design coordinates, then compose at native panel resolution
 // (240px) into a lossless packed frame. Only completed frames reach the panel.
 #pragma once
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
-#define R_HOT IRAM_ATTR  // inner raster loops: keep them out of the flash cache the sprites stream through
+#define R_HOT IRAM_ATTR  // inner raster loops: keep them in RAM
 #else
 #define R_HOT
 #endif
@@ -30,13 +30,13 @@
 #define R_SCALE 2
 #define R_BAND 8
 #define R_BANDS (R_H / R_BAND)
-#if defined(ESP_PLATFORM) && KUBIK_CHARACTER == 1
+#if defined(ESP_PLATFORM)
 #define R_MAX_PRIMS 64  // Tess overlay census: sim/tess_scene_capacity_test.c
 #else
-#define R_MAX_PRIMS 80  // Plush and native reference retain the full scene capacity.
+#define R_MAX_PRIMS 80  // Native tests retain the full scene capacity.
 #endif
 
-enum { PK_RBOX = 0, PK_RING, PK_ARC, PK_HEART, PK_SPRITE, PK_QR, PK_TEXT, PK_ICON };
+enum { PK_RBOX = 0, PK_RING, PK_ARC, PK_HEART, PK_QR, PK_TEXT, PK_ICON };
 #define R_TEXT_POOL 640  // glyph indices of all text primitives in a scene
 
 typedef struct {
@@ -81,11 +81,6 @@ typedef struct {
     float xf_s, xf_sx, xf_sy, xf_px, xf_py, xf_pc, xf_ps;  // the primitive being built (pc, ps: its angle's cos, sin)
     float xf_alpha;  // alpha multiplier while the transform is on
     int8_t xf_clip;  // clip every new primitive to this one (-1 = none)
-    // Primitives [glass_a, glass_b) only show inside the glass outline; elsewhere the video
-    // shows through. -1 = off.
-    int8_t glass_a, glass_b;
-    int8_t glass_n;  // outline vertices (0 = no outline, no clipping)
-    float glass_cx, glass_cy, glass_r[24];  // the glass as radii around a centre, panel px
     const uint8_t *qr;  // PK_QR modules, n*n bytes (nonzero = dark); one code per scene
     uint8_t text[R_TEXT_POOL];  // PK_TEXT glyphs (copied, so strings need not outlive the call)
     int text_n;
@@ -110,9 +105,6 @@ prim_t *sc_arc(scene_t *s, float cx, float cy, float radius, float half_aperture
 prim_t *sc_heart(scene_t *s, float cx, float cy, float size, float angle, uint32_t rgb, float alpha);
 // Invisible rounded box: only used as a clip shape.
 prim_t *sc_mask_rbox(scene_t *s, float cx, float cy, float hw, float hh, float r, float angle);
-// Image primitive rasterised by the registered sprite hook; `id` selects the image,
-// (x, y) is its origin in panel pixels, bbox is inclusive panel pixels.
-prim_t *sc_image(scene_t *s, uint32_t id, int x, int y, int bx0, int by0, int bx1, int by1, float alpha);
 
 // QR code: n*n modules (row-major bytes, nonzero = dark), each `module` native
 // pixels square, centred on (cx, cy) design px. Axis aligned and pixel exact on
@@ -171,11 +163,6 @@ void scene_xform(scene_t *s, float ox, float oy, float tx, float ty, float scale
 // Maps the design rectangle (ox±hw, oy±hh) onto quad (TL, TR, BR, BL; x,y pairs).
 void scene_xform_quad(scene_t *s, float ox, float oy, float hw, float hh, const float quad[8]);
 void scene_xform_off(scene_t *s);
-// Everything added until scene_glass_end shows only on the glass: inside the outline given by
-// radii r[0..n) at 360/n degree steps from +x, clockwise on screen (NULL = no clipping). The
-// outline is filled row by row between its outermost edges.
-void scene_glass_begin(scene_t *s, float cx, float cy, const float *r, int n);
-void scene_glass_end(scene_t *s);
 void scene_clip_all(scene_t *s, const prim_t *clip);  // NULL = off
 
 // Modifiers (apply to the primitive just created, before the next one).
@@ -199,13 +186,6 @@ static inline uint16_t rgb565_blend(uint16_t fg, uint16_t bg, uint32_t a) {  // 
     return (uint16_t)(b | (b >> 16));
 }
 
-// Rasterises rows ya..yb of an image primitive into buf (band starting at band_y0,
-// window starting at column bx0, bw wide).
-typedef void (*render_image_fn)(const prim_t *p, uint16_t *buf, int bx0, int bw, int ya, int yb, int band_y0);
-void render_set_image_fn(render_image_fn fn);
-// True while an image primitive is the first thing drawn into a band cleared to black:
-// the image may then write its transparent (zero) pixels as-is instead of testing them.
-extern bool g_render_img_opaque_ok;
 // True while rendering for the panel: bands hold byte-swapped (big-endian) RGB565.
 extern bool g_render_swap;
 static inline uint16_t rgb565_bswap(uint16_t v) { return (uint16_t)((v >> 8) | (v << 8)); }

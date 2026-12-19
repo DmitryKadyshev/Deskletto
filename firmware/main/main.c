@@ -159,7 +159,6 @@ typedef struct {
 } tess_sounds_t;
 static void take_sounds(tess_sounds_t *out, bool lab) {
     out->cues = out->tones = 0;
-    if (KUBIK_CHARACTER != CHARACTER_TESS) return;
     while (out->cues < TESS_CUES &&
            (lab ? app_lab_take_cue(&out->cue[out->cues], &out->strength[out->cues], &out->position[out->cues]) :
                   face_take_cue(&g_face, &out->cue[out->cues], &out->strength[out->cues], &out->position[out->cues])))
@@ -243,7 +242,7 @@ static void log_frame_stats(frame_stats_t *st, frame_out_t *f, const scene_t *sc
              st->face / n, st->render / n, st->prep / n, st->image / n, st->shapes / n, st->glass / n, f->hash_us / n, f->pack_us / n, f->expand_us / n);
     ESP_LOGI(TAG, "present: %lld us/frame max %lld, panel burst (first to last write) %lld us avg, %lld max over %lld frames, frames shown %lld..%lld us apart, character %s, stack free %u",
              st->present_sum / n, st->present_max, f->bursts ? f->burst_sum / f->bursts : 0, f->burst_max, f->bursts, f->gap_min, f->gap_max,
-             character_name(KUBIK_CHARACTER), (unsigned)uxTaskGetStackHighWaterMark(NULL));
+             DEVICE_CHARACTER, (unsigned)uxTaskGetStackHighWaterMark(NULL));
     const frame_diagnostics_snapshot_t snapshot = {
         .frames = n, .elapsed_us = now - st->start, .mean_us = st->sum / n,
         .max_us = st->max, .late = st->late, .px = f->px / n, .prims = scene->n,
@@ -388,11 +387,9 @@ static void display_task(void *arg) {
 
 static void initialize_home_face(void) {
     face_init(&g_face);
-    g_face.mascot_skin = KUBIK_CHARACTER == CHARACTER_TESS && g_settings.mascot_skin;
-    if (KUBIK_CHARACTER == CHARACTER_TESS) {
-        tess_games_restore(&g_face, g_settings.tess_progress);
-        tess_games_restore_sky(&g_face, g_settings.sky_progress);
-    }
+    g_face.mascot_skin = g_settings.mascot_skin;
+    tess_games_restore(&g_face, g_settings.tess_progress);
+    tess_games_restore_sky(&g_face, g_settings.sky_progress);
 }
 
 void app_main(void) {
@@ -412,16 +409,13 @@ void app_main(void) {
     wifi_start_sta();
     g_face_mtx = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(assets_init() ? ESP_OK : ESP_FAIL);
-    if (KUBIK_CHARACTER == CHARACTER_PLUSH) {
-        assets_sprites(true);
-    }
     initialize_home_face();
     g_face.rng ^= (uint32_t)esp_timer_get_time();  // its idle moves differ from boot to boot (the simulator keeps the fixed seed)
     ml_init(&g_face.life,g_face.rng);
     ml_select(&g_face.life,g_settings.personality);
     display_set_brightness(g_settings.brightness);
     ESP_ERROR_CHECK(xTaskCreate(display_task, "display", 7168, NULL, 8, &s_display_task) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
-    audio_set_mascot_mute(KUBIK_CHARACTER == CHARACTER_TESS && g_settings.mascot_skin);
+    audio_set_mascot_mute(g_settings.mascot_skin);
     audio_init(g_settings.volume);
     audio_set_ui_volume(g_settings.ui_volume);
     audio_sfx(SFX_BOOT);

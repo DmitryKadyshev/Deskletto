@@ -90,8 +90,8 @@ static void menu_power_indicator(face_t *face) {
     face->menu.open = false; face->menu.k = 0;
 }
 static void power_indicator(void) {
-    for (int character = 0; character < CHARACTER_COUNT; character++) {
-        face_t face; face_init(&face); face_set_character(&face, character);
+    for (int mascot = 0; mascot <= 1; mascot++) {
+        face_t face; face_init(&face); face.mascot_skin = mascot;
         face_set_mode(&face, MODE_IDLE);
         scene_t scene;
         face_set_power(&face, true, 100, false, true); // full battery, cable still connected
@@ -145,7 +145,7 @@ static void sound_geometry(void) {
     assert(icon(&scene, ICON_VOLUME_2) && icon(&scene, ICON_AUDIO_LINES));
 }
 static void home_status_alignment(void) {
-    face_t f; face_init(&f); face_set_character(&f, CHARACTER_TESS);
+    face_t f; face_init(&f);  // Screen Lab uses the Tess corner indicators.
     face_set_mode(&f, MODE_IDLE); f.cron_k=1; f.cron_due=-1;
     scene_t scene; face_draw(&f,&scene);
     bool clock=false;

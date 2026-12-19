@@ -167,7 +167,7 @@ void draw_battery(face_t *f, scene_t *s, bool menu) {
     else snprintf(text, sizeof text, "%d%%", f->battery_pct);
     float y = battery_y(f, menu);
     bool external_power = menu && f->usb_power;
-    uint32_t color = external_power ? COL_MINT : f->battery_low ? COL_CORAL : COL_PLUSH;
+    uint32_t color = external_power ? COL_MINT : f->battery_low ? COL_CORAL : COL_CREAM;
     if (!menu && f->mascot_skin) color = 0xFFA0B6;  // Home only reaches here with a low battery.
     sc_label(s, TXT_ACTION, text, 432, y, 1, color, 1);
     if (external_power) icon_bolt(s, 432 - label_width(TXT_ACTION, text) - 12, y + 1, 10, color, 1);
@@ -191,11 +191,11 @@ static void draw_slider_readout(scene_t *s, const tile_t *t, int row, int value,
     if (number_alpha > 0) {
         char num[8]; snprintf(num, sizeof num, "%d", value);
         float y = t->cy - t->hh + 44;
-        sc_label(s, TXT_NUMBER, num, t->cx, y, 0, top < y - 22 ? COL_INK : COL_PLUSH,
+        sc_label(s, TXT_NUMBER, num, t->cx, y, 0, top < y - 22 ? COL_INK : COL_CREAM,
                  alpha * smooth01(number_alpha));
     }
     float iy = bottom - 44;
-    uint32_t color = top < iy - 4 ? COL_INK : COL_PLUSH;
+    uint32_t color = top < iy - 4 ? COL_INK : COL_CREAM;
     if (row == MENU_VOLUME) sc_icon(s, ICON_AUDIO_LINES, t->cx, iy, 25, color, alpha);
     else if (row == MENU_UI_VOLUME) icon_speaker(s, t->cx + 2, iy, value, color, alpha);
     else icon_sun(s, t->cx, iy, value, color, alpha);
@@ -280,7 +280,7 @@ static void draw_navigation(scene_t *s, const face_menu_t *m, float k) {
         float width = 32 + 12 + label_width(TXT_CHOICE, label);
         float left = t->cx - width * .5f;
         sc_icon(s, links[i].icon, left + 16, t->cy, 32, links[i].color, a);
-        sc_label(s, TXT_CHOICE, label, left + 44, t->cy, -1, COL_PLUSH, a);
+        sc_label(s, TXT_CHOICE, label, left + 44, t->cy, -1, COL_CREAM, a);
     }
 }
 
@@ -304,27 +304,27 @@ static void draw_display_settings(scene_t *s, const face_menu_t *m) {
     const char *labels[]={ui_local("Mode","Режим"),ui_local("Screen timeout","Тайм-аут экрана"),
         ui_local("Idle brightness","Яркость покоя"),ui_local("Language","Язык"),ui_local("Offline mode","Автономный режим")};
     const char *values[]={mode,timeout,idle,ui_local("English","Русский"),m->toy_mode?ui_local("Toy","Игрушка"):ui_local("Assistant","Помощник")};
-    sc_label(s,TXT_CHOICE,ui_local("Display","Экран"),240,30,0,COL_PLUSH,1);
+    sc_label(s,TXT_CHOICE,ui_local("Display","Экран"),240,30,0,COL_CREAM,1);
     for(int i=0;i<5;i++){
         float y=86+67*i;
         if(i==4) {
             const char *names[]={ui_local("Friendly","Добрый"),ui_local("Curious","Любопытный"),ui_local("Grumpy","Ворчун"),ui_local("Sleepy","Сонный"),ui_local("Energetic","Активный"),ui_local("Robot","Робот")};
             sc_rbox(s,138,y,98,31,18,0,COL_TILE,1);
             sc_rbox(s,342,y,98,31,18,0,COL_TILE,1);
-            sc_label(s,TXT_ACTION,ui_local("Offline mode","Автономность"),138,y-14,0,COL_PLUSH,1);
+            sc_label(s,TXT_ACTION,ui_local("Offline mode","Автономность"),138,y-14,0,COL_CREAM,1);
             sc_label(s,TXT_ACTION,values[i],138,y+12,0,COL_MINT,1);
-            sc_label(s,TXT_ACTION,ui_local("Personality","Характер"),342,y-14,0,COL_PLUSH,1);
+            sc_label(s,TXT_ACTION,ui_local("Personality","Характер"),342,y-14,0,COL_CREAM,1);
             sc_label(s,TXT_ACTION,names[m->personality>=0&&m->personality<ML_COUNT?m->personality:0],342,y+12,0,COL_MINT,1);
             continue;
         }
         sc_rbox(s,240,y,200,31,20,0,COL_TILE,1);
-        sc_label(s,TXT_ACTION,labels[i],240,y-14,0,COL_PLUSH,1);
+        sc_label(s,TXT_ACTION,labels[i],240,y-14,0,COL_CREAM,1);
         if(i==3) {
             draw_languages(s, y);
         } else sc_label(s,TXT_CHOICE,values[i],240,y+12,0,COL_MINT,1);
     }
     sc_rbox(s,240,428,140,32,24,0,COL_TILE,1);
-    sc_label(s,TXT_CHOICE,ui_local("Back","Назад"),240,428,0,COL_PLUSH,1);
+    sc_label(s,TXT_CHOICE,ui_local("Back","Назад"),240,428,0,COL_CREAM,1);
 }
 
 void draw_menu(face_t *f, scene_t *s) {
@@ -344,7 +344,7 @@ void draw_menu(face_t *f, scene_t *s) {
         sc_label(s, TXT_ACTION, ui_local("Speech","Речь"), k_sound[0].cx, 424, 0, COL_MINT, 1);
         sc_label(s, TXT_ACTION, ui_local("Interface","Звуки"), k_sound[1].cx, 424, 0, COL_MINT, 1);
     }
-    sc_label(s, TXT_ACTION, m->sound ? ui_local("Sound","Звук") : ui_local("Settings","Настройки"), 52, 36, -1, COL_PLUSH, 1);
+    sc_label(s, TXT_ACTION, m->sound ? ui_local("Sound","Звук") : ui_local("Settings","Настройки"), 52, 36, -1, COL_CREAM, 1);
     if (!m->sound && m->service) {
         sc_rbox(s, 272, 36, 54, 28, 22, 0, COL_TILE, 1);
         sc_label(s, TXT_ACTION, ui_local("Events","События"), 272, 36, 0, COL_GOLD, 1);
@@ -401,5 +401,5 @@ void draw_bubble(face_t *f, scene_t *s) {
     sc_rbox(s, CX, y, hw, hh, hh, 0, COL_BUBBLE, a);
     float ix = CX - hw + pad + BUBBLE_R;
     draw_bubble_icon(s, f->bub_icon, ix, y, BUBBLE_R, f->bub_t, a);
-    if (tw > 0) sc_label(s, TXT_BUBBLE, f->bub_text, ix + BUBBLE_R + 10 + tw * 0.5f, y, 0, COL_PLUSH, a);
+    if (tw > 0) sc_label(s, TXT_BUBBLE, f->bub_text, ix + BUBBLE_R + 10 + tw * 0.5f, y, 0, COL_CREAM, a);
 }

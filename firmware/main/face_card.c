@@ -1,7 +1,7 @@
 #include "face_internal.h"
 
 // ------------------------------------------------------------------ text card
-#define COL_PLUSH 0xF2EADCu
+#define COL_CREAM 0xF2EADCu
 #define COL_INK 0x15171Bu
 #define CARD_TEXT_X 38.f    // left edge of the text, design px
 #define CARD_TEXT_W 404.f
@@ -243,7 +243,7 @@ static void draw_mascot_lines(const face_t *f,scene_t *s,float top,float bottom,
         char partial[sizeof ((card_wrap_t *)0)->line];
         const char *line=visible_line(f,row,partial);
         float y=top+12+g_text[TXT_CARD].line*(row-offset+.5f);
-        prim_t *p=sc_label(s,TXT_CARD,line,CARD_TEXT_X,y,-1,COL_PLUSH,alpha);
+        prim_t *p=sc_label(s,TXT_CARD,line,CARD_TEXT_X,y,-1,COL_CREAM,alpha);
         if (p && f->text_only) {
             p->text_top=(int)top+7;
             p->text_bottom=(int)bottom-7;
@@ -276,7 +276,7 @@ static void draw_page_dots(face_t *f, scene_t *s, int pages, float cy, float hh,
         int shown = pages < 8 ? pages : 8;
         for (int i = 0; i < shown; i++) {
             bool on = i == (f->card_page < shown ? f->card_page : shown - 1);
-            sc_circle(s, CX + (i - (shown - 1) * 0.5f) * 16.f, cy + hh + 16, on ? 4.5f : 3.f, on ? COL_PLUSH : 0x9A948Bu, a);
+            sc_circle(s, CX + (i - (shown - 1) * 0.5f) * 16.f, cy + hh + 16, on ? 4.5f : 3.f, on ? COL_CREAM : 0x9A948Bu, a);
         }
     }
 }
@@ -300,7 +300,7 @@ void draw_card(face_t *f, scene_t *s) {
     }
     float cy = card_center(f, pop);
     sc_rbox(s, CX, 240, 240, 240, 0, 0, 0x000000u, a * 0.55f);  // the face steps back
-    sc_rbox(s, CX, cy, CARD_TEXT_W * 0.5f + 20, hh, 26, 0, COL_PLUSH, a);
+    sc_rbox(s, CX, cy, CARD_TEXT_W * 0.5f + 20, hh, 26, 0, COL_CREAM, a);
     float middle = cy - hh + 15 + g_text[TXT_CARD].line * .5f;  // 15 px of air above the first line
     for (int i = 0; i < n; i++) {
         const char *line = f->card_buf + f->card_line[first + i];

@@ -67,7 +67,6 @@ void app_post_in_session(app_ev_type_t type, int a, int b, uint32_t session) {
 void app_post(app_ev_type_t type, int a, int b) { app_post_in_session(type, a, b, 0); }
 
 static void flush_tess_progress(void) {
-    if (KUBIK_CHARACTER != CHARACTER_TESS) return;
     if (!app_games_flush_safe()) return;
     bool settled;
     face_lock();
@@ -420,7 +419,7 @@ static void power_task(void *arg) {
 typedef struct { int32_t x, y; uint32_t round; } game_tap_t;
 
 static bool capture_game_tap(const app_ev_t *event, game_tap_t *tap) {
-    if (KUBIK_CHARACTER != CHARACTER_TESS || event->type != EV_TAP || app_lab_active()) return false;
+    if (event->type != EV_TAP || app_lab_active()) return false;
     face_lock();
     bool playing = tess_games_owns_tap(&g_face);
     if (playing) *tap = (game_tap_t){event->a, event->b, g_face.tess_games.round};

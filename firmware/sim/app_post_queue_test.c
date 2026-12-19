@@ -84,7 +84,7 @@ static void wake(bool sound) { (void)sound; wake_calls++; }
 static bool app_lab_active(void) { return false; }
 static void audio_tess_gesture(int x, int y) { (void)x; (void)y; gesture_calls++; }
 static bool app_games_available(void) {
-    return KUBIK_CHARACTER == CHARACTER_TESS && s_online && !ptt_preempted && app_games_flush_safe();
+    return s_online && !ptt_preempted && app_games_flush_safe();
 }
 static bool tess_games_active(const fake_face_t *face) {
     return face->tess_games.available && face->tess_games.game != TESS_GAME_NONE && !game_card_visible;

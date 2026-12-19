@@ -115,7 +115,6 @@ static scene_t s;
 
 static void card_layouts(void) {
     face_init(&f);
-    f.character=CHARACTER_TESS;
     f.mascot_skin=true;
     f.mode=MODE_IDLE;
     for(int live=0;live<2;live++) {
@@ -249,7 +248,27 @@ static void life_actions(void) {
     draw_actions(life);
 }
 
+static void mascot_home(void) {
+    face_init(&f);
+    f.mascot_skin = true;
+    face_set_mode(&f, MODE_IDLE);
+    face_event(&f, FEV_TAP, 137, 185);
+    assert(f.poke_eye_t[0] > 0 && !f.poke_eye_t[1]);
+    face_update(&f, .05f);
+    assert(f.poke_eye_t[0] > 0 && f.poke_eye_t[0] < .45f);
+    face_draw(&f, &s);
+    assert(s.n > 0 && s.n < 64);
+    face_set_mode(&f, MODE_OFFLINE);
+    f.offline_icon = BUB_NO_WIFI;
+    face_draw(&f, &s);
+    bool wifi = false;
+    for (int i = 0; i < s.n; ++i)
+        if (s.p[i].kind == PK_ARC) wifi = true;
+    assert(wifi);
+}
+
 int main(void) {
+    mascot_home();
     silent_scroll();
     speech_caption();
     agent_header();

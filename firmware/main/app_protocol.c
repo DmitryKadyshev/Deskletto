@@ -133,7 +133,6 @@ static bool sim_timed_hook(cJSON *j, const char *event) {
     return true;
 }
 static void sim_mood_hook(cJSON *j) {  // Native Tess mood diagnostics.
-    if (KUBIK_CHARACTER != CHARACTER_TESS) return;
     const char *name = cJSON_GetStringValue(cJSON_GetObjectItem(j, "mood"));
     cJSON *level = cJSON_GetObjectItem(j, "level");
     for (int mood = 0; name && mood < MOOD_COUNT; mood++) {
@@ -246,7 +245,7 @@ static void config_info(char *reply, size_t cap) {
     status_json_integer(info, "ui_volume", g_settings.ui_volume);
     status_json_bool(info, "sound_menu", g_face.menu.sound);
     status_json_integer(info, "brightness", g_settings.brightness);
-    status_json_string(info, "character", character_name(KUBIK_CHARACTER));
+    status_json_string(info, "character", DEVICE_CHARACTER);
     status_json_string(info, "via", "usb");
     status_json_bool(info, "mcp_only", true);
     status_json_bool(info, "offline_play", s_offline_play);
@@ -282,7 +281,7 @@ static void config_info(char *reply, size_t cap) {
     status_json_string(info, "language", g_settings.ui_lang ? "ru" : "en");
     status_json_integer(info, "personality",g_settings.personality);
     status_json_bool(info, "standalone_mcp", standalone_mcp_enabled());
-    status_json_bool(info, "mascot_skin", KUBIK_CHARACTER == CHARACTER_TESS && g_settings.mascot_skin);
+    status_json_bool(info, "mascot_skin", g_settings.mascot_skin);
     status_json_bool(info, "wifi_connected", wifi_sta_connected());
     status_json_integer(info, "wifi_reason", wifi_last_reason());
     status_json_integer(info, "wifi_attempts", wifi_attempts());

@@ -17,10 +17,6 @@ static inline float frange(face_t *face, float low, float high) { return low + (
 // Both zeros compare equal; NaNs are unordered, as in the original expression.
 _Static_assert(sizeof(float) == 4 && FLT_RADIX == 2 && FLT_MANT_DIG == 24, "binary32 face math");
 static inline bool float_less(float a, float b) {
-#if defined(ESP_PLATFORM) && KUBIK_CHARACTER == 0
-    // Plush's smaller app partition favors the shared software-float routine.
-    return a < b;
-#else
     uint32_t x, y;
     memcpy(&x, &a, sizeof x); memcpy(&y, &b, sizeof y);
     uint32_t ax = x & 0x7fffffffu, ay = y & 0x7fffffffu;
@@ -28,7 +24,6 @@ static inline bool float_less(float a, float b) {
     x = x & 0x80000000u ? ~x : x ^ 0x80000000u;
     y = y & 0x80000000u ? ~y : y ^ 0x80000000u;
     return x < y;
-#endif
 }
 static inline float clampf(float value, float low, float high) {
     return float_less(value, low) ? low : float_less(high, value) ? high : value;

@@ -161,10 +161,7 @@ static R_HOT void raster_qr(const scene_t *s, const prim_t *p, uint16_t *buf, in
 
 // ------------------------------------------------------------------ raster
 
-static render_image_fn s_image_fn;
-bool g_render_img_opaque_ok;
 bool g_render_swap;
-void render_set_image_fn(render_image_fn fn) { s_image_fn = fn; }
 
 static void compute_bbox(scene_t *s, prim_t *p) {
     float ext = s_extent[p - s->p];
@@ -400,22 +397,16 @@ static bool primitive_visible(const prim_t *p, int x0, int x1, int y0, int y1) {
     return p->by1 >= y0 && p->by0 <= y1 && p->bx1 >= x0 && p->bx0 <= x1 && p->alpha != 0 && p->kind < PK_TEXT;
 }
 
-bool render_raster_primitive(const scene_t *s, const prim_t *p, uint16_t *buf, int x0, int width, int y0, int y1,
-                             bool drawn) {
+void render_raster_primitive(const scene_t *s, const prim_t *p, uint16_t *buf, int x0, int width, int y0, int y1) {
     int x1 = x0 + width - 1;
-    if (!primitive_visible(p, x0, x1, y0, y1)) return drawn;
+    if (!primitive_visible(p, x0, x1, y0, y1)) return;
     uint32_t t0 = R_NOW();
-    if (p->kind == PK_SPRITE) {
-        g_render_img_opaque_ok = !drawn && s->bg == 0;
-        if (s_image_fn) s_image_fn(p, buf, x0, width, imax(p->by0, y0), imin(p->by1, y1), y0);
-    } else if (p->kind == PK_QR) {
+    if (p->kind == PK_QR) {
         raster_qr(s, p, buf, x0, width, imax(p->by0, y0), imin(p->by1, y1), y0);
     } else {
         raster_rows(s, p, buf, x0, width, imax(p->by0, y0), imin(p->by1, y1), y0);
     }
-    if (p->kind == PK_SPRITE) image_us += R_NOW() - t0;
-    else shapes_us += R_NOW() - t0;
-    return true;
+    shapes_us += R_NOW() - t0;
 }
 
 static void canvas_geometry(scene_t *s) {
@@ -425,7 +416,7 @@ static void canvas_geometry(scene_t *s) {
         prim_t *p = &s->p[i];
         p->cx /= R_SCALE;
         p->cy /= R_SCALE;
-        if (p->kind >= PK_SPRITE) {
+        if (p->kind >= PK_QR) {
             p->bx0 /= R_SCALE;
             p->by0 /= R_SCALE;
             p->bx1 /= R_SCALE;
@@ -451,7 +442,7 @@ static void canvas_geometry(scene_t *s) {
 static void prepare_clip_cache(scene_t *s) {
     for (int i = 0; i < s->n; i++) s_noclip[i] = false;
     for (int i = 0; i < s->n; i++)
-        s_noclip[i] = s->p[i].clip >= 0 && s->p[i].kind < PK_SPRITE && s->p[i].bx0 <= s->p[i].bx1 &&
+        s_noclip[i] = s->p[i].clip >= 0 && s->p[i].kind < PK_QR && s->p[i].bx0 <= s->p[i].bx1 &&
                       clip_covers(s, &s->p[i]);
 }
 
@@ -482,7 +473,6 @@ uint32_t render_raster_prepare(scene_t *s, bool swap) {
     prepare_clip_cache(s);
     prepare_plain_cache(s);
     prepare_convex_cache(s);
-    render_glass_prepare(s);
     return R_NOW() - tp;
 }
 
