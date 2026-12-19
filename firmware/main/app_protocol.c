@@ -116,9 +116,7 @@ static void config_set_values(cJSON *j, char *reply, size_t cap) {
     if (connection_change) app_post(EV_BOOT_LONG, 1, 0);
 }
 void app_set_preferences(cJSON *j, char *reply, size_t cap) {
-    app_wake_configuration_busy(true);
     config_set_values(j, reply, cap);
-    app_wake_configuration_busy(false);
 }
 // Hooks that last for a `ms` given (or their default): the view turns about a changing axis (as in `sim rotate`),
 // a finger rubs the character, or a USB diagnostic overrides the power policy temporarily.
@@ -253,12 +251,13 @@ static void config_info(char *reply, size_t cap) {
     status_json_bool(info, "screen_lab", app_lab_active());
     status_json_string(info, "lab_screen", app_lab_screen());
     status_json_bool(info, "audio_dozing", mic.dozing);
-    status_json_bool(info, "wake_listening", app_wake_listening());
-    status_json_bool(info, "auto_recording", app_wake_recording());
-    status_json_integer(info, "wake_inference_max_us", app_wake_max_us());
-    status_json_integer(info, "wake_probability", app_wake_probability());
-    status_json_integer(info, "wake_peak_probability", app_wake_peak_probability());
-    status_json_integer(info, "wake_inference_average_us", app_wake_average_us());
+    // Preserve USB info fields for existing diagnostics. KEY is the only input trigger.
+    status_json_bool(info, "wake_listening", false);
+    status_json_bool(info, "auto_recording", false);
+    status_json_integer(info, "wake_inference_max_us", 0);
+    status_json_integer(info, "wake_probability", 0);
+    status_json_integer(info, "wake_peak_probability", 0);
+    status_json_integer(info, "wake_inference_average_us", 0);
     status_json_bool(info, "mic_open", mic.open);
     status_json_bool(info, "mic_enabled", mic.enabled);
     status_json_bool(info, "mic_rx_enabled", mic.rx_enabled);

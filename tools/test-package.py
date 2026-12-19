@@ -218,9 +218,9 @@ def check_compiler_inputs():
 def check_freshness():
     module = runpy.run_path(str(ROOT / 'tools/package-firmware.py'))
     inputs = module['build_inputs'](BUILD)
-    wake = ROOT / 'firmware/main/wake_model.cc'
-    wake_header = ROOT / 'firmware/main/wake_probability.h'
     selected_sources = (
+        ROOT / 'firmware/main/voice_local.c',
+        ROOT / 'firmware/main/voice_capture.inc',
         ROOT / 'firmware/main/main.c',
         ROOT / 'firmware/main/standalone_mcp.c',
         ROOT / 'firmware/main/mcp_rpc.c',
@@ -228,12 +228,10 @@ def check_freshness():
     )
     removed = {'link.c', 'link_ws.c', 'link_tls.c', 'link_pin.c', 'link_discover.c', 'muse_backend.c'}
     assert not removed & {path.name for path in inputs}
-    assert (wake in inputs) == (CHARACTER == 'TESS')
-    assert (wake_header in inputs) == (CHARACTER == 'TESS')
     assert all(path in inputs for path in selected_sources), [path for path in selected_sources if path not in inputs]
     module['check_build_freshness'](BUILD)
 
-    checks = [(wake, CHARACTER == 'TESS'), (wake_header, CHARACTER == 'TESS')]
+    checks = [(ROOT / 'firmware/main' / name, False) for name in ('wake_model.cc', 'wake_probability.h')]
     checks.extend((path, True) for path in selected_sources)
     with tempfile.TemporaryDirectory(prefix='kubik-freshness-') as temporary:
         directory = Path(temporary)
@@ -295,7 +293,7 @@ def check_build_choice():
     project = (ROOT / 'firmware/CMakeLists.txt').read_text()
     component = (ROOT / 'firmware/main/CMakeLists.txt').read_text()
     choice = project[:project.index('include($ENV')]
-    choice += component[:component.index('set(WAKE_SRCS')]
+    choice += component[:component.index('idf_component_register(')]
     with tempfile.TemporaryDirectory(prefix='kubik-choice-') as tmp:
         directory = Path(tmp)
         script = directory / 'choice.cmake'
@@ -318,14 +316,19 @@ def check_build_choice():
         assert marker.read_text().strip() == 'PLUSH'
 
 
-def check_wake_workspace(symbols):
-    # Validate the real compiler boundary: no global allocator redirection and
-    # no silent return to DMA SRAM after a component/CMake update.
+def check_voice_workspace(symbols):
     commands = json.loads((BUILD / 'compile_commands.json').read_text())
-    routed = [entry for entry in commands if '-Dmalloc=kubik_wake_fft_alloc' in entry['command']]
-    assert len(routed) == 1, 'only the wake FFT allocation may be redirected'
-    assert Path(routed[0]['file']).name == 'fft_util.c'
-    assert 'kubik_wake_fft_alloc' in symbols, 'wake FFT allocator was not linked'
+    parsers = [entry for entry in commands if Path(entry['file']).name == 'cJSON.c']
+    assert len(parsers) == 1 and '-DCJSON_NESTING_LIMIT=16' in shlex.split(parsers[0]['command'])
+    removed = {'app_voice.c', 'app_wake.c', 'auto_voice.c', 'link_mic.c', 'wake_model.cc'}
+    for entry in commands:
+        assert Path(entry['file']).name not in removed, entry['file']
+        assert '-Dmalloc=kubik_wake_fft_alloc' not in entry['command']
+        assert not any(lib in entry['file'] for lib in ('esp-tflite-micro', 'espressif__esp-sr/'))
+    assert {'voice_key', 'voice_recording', 'voice_busy', 'voice_tick', 'audio_mic_gate'} <= symbols
+    obsolete = {'kubik_wake_fft_alloc', 'app_wake_init', 'app_wake_listening', 'assets_init',
+                'vad_create_with_param', 'app_voice_start_capture', 'assets_data'}
+    assert not obsolete & symbols, obsolete & symbols
 
 
 def check_character_symbols():
@@ -341,13 +344,10 @@ def check_character_symbols():
                    or name == 'link_init' for name in symbols)
     # Native HTTPS TTS needs a full RX record even after the playback ring grows.
     assert {'tls_calloc', 'tls_free', 'tls_mem_speech', 'audio_tts_begin'} <= symbols
-    check_wake_workspace(symbols)
-    tess = {'tess_draw', 'tess_update', 'tess_sound_mix', 'tess_reset', 'app_wake_init', 'app_wake_listening'}
+    check_voice_workspace(symbols)
+    tess = {'tess_draw', 'tess_update', 'tess_sound_mix', 'tess_reset'}
     plush = {'face_plush_draw', 'body_update', 'assets_pcm', 'assets_sprites', 'sprite_init', 'scene_glass_begin'}
     required, absent = tess, plush
-    # Tess uses local VAD and wake-word inference.
-    assert {'assets_init', 'vad_create_with_param', 'app_voice_start_capture'} <= symbols
-    assert 'assets_data' in symbols
     assert required <= symbols, required - symbols
     assert not absent & symbols, absent & symbols
     print(f'{CHARACTER}: only the selected character renderer, motion and sound are linked')
@@ -365,18 +365,34 @@ def check_manifest_character(path, manifest):
     manifest_path.write_text(json.dumps(manifest))
 
 
-def check_asset_inventory():
-    directory = ROOT / 'firmware/assets'
-    actual = {p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}
-    assert actual == {'wake/source.json', 'wake/tessa.tflite'}, actual
-    source = json.loads((directory / 'wake/source.json').read_text())
-    model = (directory / 'wake/tessa.tflite').read_bytes()
-    assert len(model) == 63496 and hashlib.sha256(model).hexdigest() == source['sha256']
-    image = (BUILD / 'assets.bin').read_bytes()
-    assert len(image) == 40 + len(model)
-    assert image[32:36] == (40).to_bytes(4, 'little')
-    assert image[36:40] == len(model).to_bytes(4, 'little')
-    assert image[40:] == model
+def check_flash_inventory(path, manifest):
+    expected = [(0, "bootloader.bin", "bootloader/bootloader.bin"),
+                (0x8000, "partition-table.bin", "partition_table/partition-table.bin"),
+                (0x20000, "kubik.bin", "kubik.bin")]
+    parts = manifest["parts"]
+    assert len(parts) == len(expected)
+    assert {item.name for item in path.rglob("*.bin")} == {name for _, name, _ in expected}
+    assert not list(path.rglob("*.tflite"))
+    for part, (offset, name, source) in zip(parts, expected):
+        data = (BUILD / source).read_bytes()
+        assert (path / name).read_bytes() == data
+        assert part == dict(offset=offset, file=name, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    meta = path / "manifest.json"
+    app = parts[-1]
+    for invalid in [parts[:-1], parts + [dict(app, offset=0x320000)], [*parts[:2], parts[0]],
+                    [*parts[:2], dict(app, offset=0x9000)], [*parts[:2], dict(app, offset=0x320000)]]:
+        meta.write_text(json.dumps(dict(manifest, parts=invalid)))
+        assert run_check(path, "--check").returncode != 0
+    table = path / "partition-table.bin"
+    original = table.read_bytes()
+    oversized = original.ljust(0x1001, b"x")
+    table.write_bytes(oversized)
+    bad = dict(parts[1], size=len(oversized), sha256=hashlib.sha256(oversized).hexdigest())
+    meta.write_text(json.dumps(dict(manifest, parts=[parts[0], bad, app])))
+    result = run_check(path, "--check")
+    assert result.returncode and "outside its partition" in result.stderr
+    table.write_bytes(original)
+    meta.write_text(json.dumps(manifest))
 
 
 def main():
@@ -388,7 +404,6 @@ def main():
     check_compiler_inputs()
     check_freshness()
     check_build_choice()
-    check_asset_inventory()
     subprocess.run([sys.executable, str(ROOT / "tools/package-firmware.py"), "--character", CHARACTER], check=True)
     with tempfile.TemporaryDirectory(prefix="kubik-bundle-test-") as temporary:
         path = Path(temporary)
@@ -397,10 +412,7 @@ def main():
         manifest = json.loads((path / "manifest.json").read_text())
         assert manifest["character"] == CHARACTER.title()
         check_manifest_character(path, manifest)
-        assets = (path / "assets.bin").read_bytes()
-        assert assets[:8] == b"KAST" + (1).to_bytes(4, "little")
-        assert assets[8:32].rstrip(b"\0") == b"wake/tessa"
-        assert assets[40:] == (ROOT / "firmware/assets/wake/tessa.tflite").read_bytes()
+        check_flash_inventory(path, manifest)
         assert (path / "licenses/OFL-PT-Sans.txt").is_file()
         assert run_check(path, "--check").returncode == 0
 

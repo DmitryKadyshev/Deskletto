@@ -15,6 +15,16 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
         "-Ifirmware/main", "firmware/sim/state_test.c", "firmware/main/app_state.c", "-o", exe,
     ], cwd=ROOT, check=True)
     subprocess.run([exe], cwd=ROOT, check=True)
+    control = (ROOT / "firmware/main/app_control.c").read_text()
+    ptt = control[control.index("void ptt_down("):control.index("void volume_bubble(")]
+    fixture = (ROOT / "firmware/sim/ptt_control_test.c").read_text()
+    source = Path(tmp) / "ptt.c"
+    source.write_text(fixture.replace("/* PRODUCTION_PTT */", ptt))
+    binary = Path(tmp) / "ptt"
+    subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                    "-fsanitize=address,undefined", source, "-o", binary], cwd=ROOT, check=True)
+    subprocess.run([binary], check=True)
+
     # Tess's mood machine (mood.c): its table, priorities, decay back to CALM, gates, blend
     mood_exe = str(Path(tmp) / "mood-test")
     subprocess.run([
@@ -90,8 +100,8 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     link_event = events[events.index("static bool handle_link_event("):events.index("static void handle_cron_event(")]
     welcome = events[events.index("static void handle_welcome_event("):events.index("static void handle_state_event(")]
     remote = events[events.index("static bool remote_current("):events.index("static void handle_speak_cancel_event(")]
-    server = events[events.index("static bool handle_server_event("):events.index("static void handle_agent_capabilities(")]
-    dispatch = events[events.index("static bool handle_voice_event("):]
+    server = events[events.index("static bool handle_server_event("):events.index("// A screen that went dark on its own")]
+    dispatch = events[events.index("void app_handle("):]
     post_fixture = (ROOT / "firmware/sim/app_post_queue_test.c").read_text()
     replacements = {
         "/* PRODUCTION_EVENTS */": event_enum,

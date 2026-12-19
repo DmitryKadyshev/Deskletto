@@ -5,8 +5,6 @@
 #include <stdint.h>
 
 #include "app.h"
-#include "app_wake.h"
-#include "app_voice.h"
 #include "app_mailbox.h"
 #include "app_state.h"
 #include "app_speech.h"
@@ -34,7 +32,6 @@ extern QueueHandle_t s_q;
 extern bool s_online, s_ever_online;
 extern uint8_t s_turn;
 extern talk_state_t s_talk;
-extern bool s_ignore_up;
 extern int64_t s_ptt_t0, s_last_not_heard;
 extern int s_think_cues;
 extern int64_t s_await_t0;

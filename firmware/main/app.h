@@ -38,10 +38,6 @@ typedef enum {
     EV_MENU_HOLD,    // stationary finger held in Settings: a=x, b=y
     EV_TOUCH_UP,     // end of contact, after the final gesture event
     EV_TOUCH_DOWN,   // a finger landed (a dimmed screen brightens at once, before the tap completes)
-    EV_VOICE_WAKE,   // a = capture epoch; reserved delivery, Tess only
-    EV_VOICE_END,    // a = auto turn, b = empty/timeout; reserved delivery
-    EV_INPUT_END,    // a = turn | reason<<8, b = stopped capture epoch; session scoped
-    EV_AGENT_CAPS,   // a = STT available, b = TTS available (from the post-welcome capabilities frame)
     EV_POWER_REACTION, // a = power_reaction_t
 } app_ev_type_t;
 

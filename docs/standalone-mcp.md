@@ -244,7 +244,9 @@ python3 tools/rollback-app.py check backup/pre-mcp
 The manifest records the flashed build version, ESP-IDF version and checksums.
 Use this backup for app-only updates on devices with one factory app partition.
 Check that the new build uses the same partition layout and compatible assets
-before updating. Keep the backup outside a release bundle.
+before updating. Deskletto reserves the existing assets partition for rollback.
+The full installer writes the bootloader, partition table and app only.
+Keep the backup outside a release bundle.
 
 ```sh
 python3 tools/rollback-app.py restore backup/pre-mcp --port /dev/ttyACM0

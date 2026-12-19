@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import zipfile
 from firmware_layout import partitions, partition_table
 
@@ -18,8 +17,7 @@ def images(character):
     table = partitions(character)
     return ((0, "bootloader.bin", "bootloader/bootloader.bin"),
             (0x8000, "partition-table.bin", "partition_table/partition-table.bin"),
-            (table['factory']['offset'], "kubik.bin", "kubik.bin"),
-            (table['assets']['offset'], "assets.bin", "assets.bin"))
+            (table['factory']['offset'], "kubik.bin", "kubik.bin"))
 
 
 MIN_APP_FREE = 0.02  # of the app partition: room for the next features and for compiler differences between machines
@@ -170,13 +168,6 @@ def check_build_freshness(build):
 def package(build, output, character):
     check_character(build, character)
     check_build_freshness(build)
-    with tempfile.TemporaryDirectory(prefix="kubik-assets-") as directory:
-        regenerated = Path(directory) / "assets.bin"
-        subprocess.run([sys.executable, str(ROOT / "tools/assets/pack.py"), str(regenerated), "--character", character],
-                       check=True, capture_output=True)
-        if hashlib.sha256(regenerated.read_bytes()).digest() != hashlib.sha256(
-                (build / "assets.bin").read_bytes()).digest():
-            raise ValueError("Built assets differ from the current source assets; rebuild firmware")
     free = check_app_margin((build / "kubik.bin").stat().st_size, app_partition_size(character))
     version_header = (ROOT / "firmware/main/version.h").read_text()
     version = re.search(r'#define KUBIK_FW_VERSION "([^"]+)"', version_header)

@@ -37,83 +37,28 @@ static bool fallen_character(void) {
 }
 
 void ptt_down(void) {
-    app_wake_suspend();
     ESP_LOGI(TAG, "key down");
     s_last_touch_or_key = now_ms();
     wake(false);
-    if (g_settings.toy_mode) { face_emo(EMO_HAPPY,1.5f); audio_sfx(SFX_TAP); s_ignore_up=true; return; }
-    if (app_voice_live_active()) { s_ignore_up = true; app_voice_live_stop(true); return; }
+    if (g_settings.toy_mode) { face_emo(EMO_HAPPY,1.5f); audio_sfx(SFX_TAP); return; }
     if (s_setup || s_pair_code[0]) {  // no talking during setup: the screen says what to do
         audio_sfx(SFX_TAP);
         return;
     }
     if (s_menu) menu_close(false);  // PTT always leaves settings before it starts a turn.
-    if (s_talk == TALK_LATCHED) {
-        s_ignore_up = true;
-        finish_turn(TE_PRESS);
-        return;
-    }
     face_lock();
     face_card(&g_face, NULL);  // talking again: the old card goes
     if (!s_online) tess_games_end_sky(&g_face);
     face_unlock();
-    if (voice_key(true)) return;
-    if (!s_online) {
+    if (!voice_key(true)) {
         audio_sfx(SFX_TAP);
         face_emo(EMO_HAPPY, 1.5f);
-        return;
     }
-    if (!app_agent_mic_allowed()) {
-        face_lock();
-        face_card(&g_face, "Speech input is not available yet. Open Settings, then Agent, to check STT.");
-        face_unlock();
-        audio_sfx(SFX_ERROR);
-        return;
-    }
-    app_agent_reclaim_catalog();
-    if (!tls_mem_turn(!strcmp(link_via(), "wifi"))) {
-        face_lock(); face_card(&g_face, "Voice memory is busy. Try KEY again."); face_unlock();
-        audio_sfx(SFX_ERROR); return;
-    }
-    stop_speech(true);
-    s_turn++;
-    app_voice_prepare_capture(s_turn);
-    talk_fire(TE_PRESS);
-    s_ptt_t0 = now_ms();
-    disp_wake();  // the face shows listening now; the microphone opens after the start chirp
-    audio_sfx(SFX_LISTEN_START);
-    send_json("{\"t\":\"ptt\",\"on\":true,\"turn\":%d}", s_turn);
-    // Open the capture gate as the start chirp leaves the speaker; whatever of it is
-    // still audible is muted in the microphone task before its callback.
-    wifi_set_fast(true);
-    vTaskDelay(pdMS_TO_TICKS(140));
-    if (!app_voice_start_capture()) {
-        talk_fire(TE_ABORT);
-        send_json("{\"t\":\"cancel\",\"turn\":%d}", s_turn);
-        face_lock(); face_card(&g_face, "Could not start the microphone. Try KEY again."); face_unlock();
-        audio_sfx(SFX_ERROR);
-        return;
-    }
-    ESP_LOGI(TAG, "listening (turn %d)", s_turn);
 }
 
 void ptt_up(void) {
     if (voice_key(false)) return;
     s_last_touch_or_key = now_ms();
-    if (s_ignore_up) {
-        s_ignore_up = false;
-        return;
-    }
-    if (app_voice_live_active()) { talk_fire(TE_RELEASE_SHORT); return; }
-    if (s_talk != TALK_HOLD) return;
-    if (now_ms() - s_ptt_t0 >= LATCH_MS) {
-        finish_turn(TE_RELEASE_LONG);
-        return;
-    }
-    // A quick press: keep recording until the next press (or a tap).
-    talk_fire(TE_RELEASE_SHORT);
-    audio_sfx(SFX_LATCH_START);
-    ESP_LOGI(TAG, "recording latched (turn %d)", s_turn);
 }
 
 void volume_bubble(int level) {
@@ -133,7 +78,6 @@ static void touch_tap(const app_ev_t *e) {
     face_lock();
     tess_games_set_available(&g_face, app_games_available());
     face_unlock();
-    if (app_voice_live_active()) { app_voice_live_stop(true); return; }
     if (voice_finish()) return;
     if (s_talk == TALK_LATCHED) {
         finish_turn(TE_TAP);
@@ -226,9 +170,6 @@ esp_err_t factory_reset(void) {
 // PWR held 2 s: Kubik shows "Turning off", the screen fades, then the PMIC cuts the rails.
 // Only another PWR hold of about 2 s turns them on. A 4 s hold is the hardware fallback if this hangs.
 void power_off_begin(void) {
-    app_voice_live_stop(true);
-    app_wake_abort(true);
-    app_wake_suspend();
     if (s_power_off_at) return;
     ESP_LOGI(TAG, "PWR held: powering off");
     if (talk_is_listening(s_talk)) audio_mic_gate(false, NULL);

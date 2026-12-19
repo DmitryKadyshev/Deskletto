@@ -177,10 +177,9 @@ bool app_agent_receive_reply(const agent_menu_reply_t *reply) {
 }
 
 void app_agent_set_capabilities(bool stt_available, bool tts_available) {
-    if (!stt_available) { app_wake_abort(true); app_wake_suspend(); }
     face_lock();
     agent_menu_set_capabilities(&g_face.agent, stt_available, tts_available);
-    g_face.agent.voice_mode = app_voice_mode();
+    g_face.agent.voice_mode = VOICE_CLASSIC;
     face_unlock();
     disp_wake();
 }
@@ -243,9 +242,6 @@ static void menu_press(int row, int part) {
 }
 
 void menu_open(void) {
-    app_voice_live_stop(true);
-    app_wake_abort(true);
-    app_wake_suspend();
     if (s_menu || s_setup || (s_pair_code[0] && !s_pair_hidden) || talk_is_listening(s_talk) || s_power_off_at) return;
     ESP_LOGI(TAG, "settings menu open");
     wake(false);

@@ -180,7 +180,6 @@ static void handle_speak_end_event(const app_ev_t *event) { (void)event; }
 static void handle_speak_cancel_event(const app_ev_t *event) { (void)event; }
 static void handle_error_event(const app_ev_t *event) { (void)event; }
 static void handle_set_event(const app_ev_t *event) { (void)event; }
-static void handle_agent_capabilities(const app_ev_t *event) { (void)event; }
 static bool handle_control_event(const app_ev_t *event) {
     if (event->type == EV_PTT_DOWN) {
         ptt_down_order = ++ptt_event_order;
@@ -209,13 +208,6 @@ static void handle_touch_event(const app_ev_t *event) {
     app_touch_event(event);
 }
 static bool intercept_input(const app_ev_t *event) { (void)event; return false; }
-static void app_wake_event(uint32_t value) { (void)value; }
-static void app_wake_end_event(int a, int b) { (void)a; (void)b; }
-static void app_voice_input_end(int a, int b, uint32_t session) {
-    (void)a;
-    (void)b;
-    (void)session;
-}
 static void esp_restart(void) {}
 /* PRODUCTION_GAME_TAPS */
 /* PRODUCTION_POST */

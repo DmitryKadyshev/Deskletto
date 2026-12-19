@@ -13,7 +13,6 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from accept_idf import docker_command, idf_command, native_sources
-from model import verify
 
 
 def run(command, cwd=ROOT, timeout=600):
@@ -27,7 +26,6 @@ def run(command, cwd=ROOT, timeout=600):
 def preflight(level, docker):
     required = ["node", "uv", "uvx", "git"]
     if level != "lint":
-        verify()
         required += ["npm", "cc", "openssl", "docker" if docker else "idf.py"]
     missing = [tool for tool in required if not shutil.which(tool)]
     if missing:

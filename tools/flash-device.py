@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a Kubik release bundle and flash its four images over USB."""
+"""Verify a Kubik release bundle and flash its three images over USB."""
 
 import argparse
 import hashlib
@@ -19,28 +19,30 @@ def bundle_files(directory):
     if manifest.get("character") != "Tess":
         raise ValueError("Firmware character is missing or invalid")
     parts = manifest.get("parts")
-    if not isinstance(parts, list) or len(parts) != 4:
-        raise ValueError("Expected bootloader, partition table, app and assets")
-    expected_offsets = {0, 0x8000, 0x20000, 0x320000}
-    if {part.get("offset") for part in parts} != expected_offsets:
-        raise ValueError("Unexpected flash layout")
-    ordered = sorted(parts, key=lambda part: part["offset"])
-    validate_images(directory, ordered)
+    layout = {"bootloader.bin": (0, 0x8000), "partition-table.bin": (0x8000, 0x9000),
+              "kubik.bin": (0x20000, 0x320000)}
+    if not isinstance(parts, list) or len(parts) != len(layout):
+        raise ValueError("Expected bootloader, partition table and app")
+    for part in parts:
+        validate_image(directory, part, layout)
     return manifest
 
 
-def validate_images(directory, ordered):
-    for index, part in enumerate(ordered):
-        name = part.get("file")
-        if not isinstance(name, str) or Path(name).name != name:
-            raise ValueError("Invalid image name")
-        data = (directory / name).read_bytes()
-        if len(data) != part.get("size") or hashlib.sha256(data).hexdigest() != part.get("sha256"):
-            raise ValueError(f"Image failed integrity check: {name}")
-        if part["offset"] + len(data) > 0x1000000:
-            raise ValueError(f"Image exceeds the device flash: {name}")
-        if index + 1 < len(ordered) and part["offset"] + len(data) > ordered[index + 1]["offset"]:
-            raise ValueError(f"Flash images overlap: {name}")
+def validate_image(directory, part, remaining):
+    if not isinstance(part, dict) or not isinstance(part.get("file"), str):
+        raise ValueError("Invalid image entry")
+    name = part["file"]
+    if name not in remaining:
+        raise ValueError("Unknown or duplicate image")
+    offset, end = remaining.pop(name)
+    if type(part.get("offset")) is not int or part["offset"] != offset:
+        raise ValueError("Unexpected flash layout")
+    image = directory / name
+    if not 0 < image.stat().st_size <= end - offset:
+        raise ValueError(f"Image outside its partition: {name}")
+    data = image.read_bytes()
+    if len(data) != part.get("size") or hashlib.sha256(data).hexdigest() != part.get("sha256"):
+        raise ValueError(f"Image failed integrity check: {name}")
 
 
 def select_port(explicit):
@@ -107,7 +109,7 @@ def main():
     args = parser.parse_args()
     directory = args.bundle.resolve()
     manifest = bundle_files(directory)
-    print(f"Kubik {manifest['version']} · {manifest['character']}: all four images verified")
+    print(f"Kubik {manifest['version']} · {manifest['character']}: all three images verified")
     if args.check:
         return
     port = select_port(args.port)

@@ -52,11 +52,10 @@ static void activity_bubble(int act, bool elsewhere, int *icon, int *text) {
 static bool is_status_icon(int icon) { return icon && icon == s_status_icon; }
 
 static void current_status(int *icon, int *text) {
-    if (s_setup || s_pair_code[0] || !s_online || app_voice_live_active()) return;
+    if (s_setup || s_pair_code[0] || !s_online) return;
     if (talk_is_listening(s_talk)) {
         *icon = BUB_REC;
-        bool automatic = app_wake_recording() || app_voice_mode() != VOICE_CLASSIC;
-        *text = automatic ? STR_PAUSE_TO_SEND : s_talk == TALK_LATCHED ? STR_TAP_TO_SEND : STR_LISTENING;
+        *text = s_talk == TALK_LATCHED ? STR_TAP_TO_SEND : STR_LISTENING;
     } else if (s_talk == TALK_AWAITING || s_srv == SS_TRANSCRIBING || s_srv == SS_THINKING || s_act_own) {
         activity_bubble(s_act_own, false, icon, text);
     }
@@ -189,8 +188,8 @@ static void tick_conversation(int64_t t) {
         s_think_cues++;
         audio_sfx(SFX_THINK);
     }
-    if (!app_voice_live_active() && s_talk == TALK_LATCHED && t - s_ptt_t0 > LATCH_MAX_MS) finish_turn(TE_LATCH_TIMEOUT);
-    if (!app_voice_live_active() && s_talk == TALK_AWAITING && t - s_await_t0 > 45000) {
+    if (s_talk == TALK_LATCHED && t - s_ptt_t0 > LATCH_MAX_MS) finish_turn(TE_LATCH_TIMEOUT);
+    if (s_talk == TALK_AWAITING && t - s_await_t0 > 45000) {
         talk_fire(TE_RESOLVE);
         audio_sfx(SFX_ERROR);
         bubble(BUB_ERROR, STR_NO_ANSWER, 4.f);
@@ -202,7 +201,7 @@ static bool activity_pending(void) {
     face_lock();
     bool card = g_face.card_n > 0;
     face_unlock();
-    return app_voice_live_active() || s_talk != TALK_IDLE || s_act_own ||
+    return voice_busy() || s_talk != TALK_IDLE || s_act_own ||
            (g_settings.display_mode != DISPLAY_AUTO && s_online && s_act_other) ||
            s_gen >= 0 || audio_stream_playing() ||
            s_setup || s_pair_code[0] || card || s_menu;
@@ -397,7 +396,7 @@ bool app_games_available(void) {
 }
 
 bool app_games_flush_safe(void) {
-    return !audio_mic_is_open() && !talk_is_listening(s_talk) && !app_voice_live_active() && !waiting_for_reply() && !speech_pose_active();
+    return !audio_mic_is_open() && !talk_is_listening(s_talk) && !voice_busy() && !waiting_for_reply() && !speech_pose_active();
 }
 
 static face_mode_t awake_face_mode(void) {
@@ -476,9 +475,9 @@ void app_face_inputs(face_t *f) {
     int64_t t = now_ms();
     if (f->mode == MODE_BOOT) return;
     f->journal.overlay = g_settings.event_overlay;
-    f->live_active = app_voice_live_active();
-    f->live_ready = app_voice_live_ready();
-    f->live_mic = f->live_active && audio_mic_is_open();
+    f->live_active = false;
+    f->live_ready = false;
+    f->live_mic = false;
     bool debug;
     face_mode_t mode = select_face_mode(f, t, &debug);
     face_set_mode(f, mode);

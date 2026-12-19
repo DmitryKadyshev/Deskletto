@@ -41,10 +41,6 @@ static int mailbox_slot(app_ev_type_t type) {
     case EV_SRV_SPEAK_END: return APP_MAILBOX_SRV_SPEAK_END;
     case EV_SRV_TEXT: return APP_MAILBOX_SRV_TEXT;
     case EV_PTT_UP: return APP_MAILBOX_PTT_UP;
-    case EV_VOICE_WAKE: return APP_MAILBOX_VOICE_WAKE;
-    case EV_VOICE_END: return APP_MAILBOX_VOICE_END;
-    case EV_INPUT_END: return APP_MAILBOX_INPUT_END;
-    case EV_AGENT_CAPS: return APP_MAILBOX_AGENT_CAPS;
     case EV_LINK_DOWN: return APP_MAILBOX_LINK_DOWN;
     case EV_SRV_WELCOME: return APP_MAILBOX_SRV_WELCOME;
     default: return -1;
@@ -95,7 +91,6 @@ bool s_ever_online;
 bool s_offline_play;     // explicit local play while the network recovers
 uint8_t s_turn;
 talk_state_t s_talk;     // the turn: idle, key held, latched, waiting for the reply
-bool s_ignore_up;        // the release of the press that stopped a latched turn
 int64_t s_ptt_t0;
 int64_t s_last_not_heard;
 int s_think_cues;
@@ -206,10 +201,8 @@ int64_t s_pickup_sfx_at;  // the delighted giggle after the start (0 = none)
 static void prepare_power_transition(power_event_t event, power_state_t next) {
     if (event == PE_IDLE_DIM || event == PE_IDLE_SLEEP) audio_sfx_quiet();  // dimming and sleeping make no sound
     if (!power_is_active(next)) {
-        app_voice_live_stop(true); app_wake_abort(true); app_wake_suspend();
         if (talk_is_listening(s_talk)) {
             audio_mic_gate(false, NULL);
-            app_wake_recording_stop();
             talk_fire(TE_ABORT);
         }
     }
@@ -269,24 +262,12 @@ void stop_speech(bool tell_server) {
 void finish_turn(talk_event_t why) {
     if (!talk_fire(why)) return;
     audio_mic_gate(false, NULL);
-    uint32_t session = app_wake_session();
-    app_wake_recording_stop();
-    int ms = (int)(now_ms() - s_ptt_t0);
-    if (session) {
-        char message[80];
-        snprintf(message, sizeof message, "{\"t\":\"ptt\",\"on\":false,\"turn\":%d,\"ms\":%d}", s_turn, ms);
-        if (!link_send_json_in_session(message, session)) { talk_fire(TE_ABORT); return; }
-    } else send_json("{\"t\":\"ptt\",\"on\":false,\"turn\":%d,\"ms\":%d}", s_turn, ms);
     audio_sfx(SFX_LISTEN_STOP);
     s_await_t0 = now_ms();
     s_think_cues = 0;
-    ESP_LOGI(TAG, "sent turn %d (%d ms)", s_turn, ms);
 }
 
 void setup_enter(setup_reason_t why) {
-    app_voice_live_stop(true);
-    app_wake_abort(true);
-    app_wake_suspend();
     if (s_setup) return;
     wake(false);
     s_setup = true;
@@ -448,7 +429,6 @@ static void app_task(void *arg) {
         for (unsigned n = 0; n < game_count; n++) apply_game_tap(&game_taps[n]);
         flush_tess_progress();
         app_tick();
-        app_wake_tick();
         if (!uxQueueMessagesWaiting(s_q)) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(app_tick_ms()));
     }
 }
@@ -460,7 +440,6 @@ void app_start(void) {
     ESP_ERROR_CHECK(s_q ? ESP_OK : ESP_ERR_NO_MEM);
     mascot_api_init();
     app_speech_init();
-    app_wake_init();
     link_usb_start(app_usb_config);
     esp_log_set_vprintf(link_usb_log_vprintf);
     input_init();

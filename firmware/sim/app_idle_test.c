@@ -18,7 +18,7 @@ static char s_pair_code[17];
 static talk_state_t s_talk;
 static power_state_t s_power;
 static int64_t s_debug_until, s_last_activity, clock_ms;
-static bool app_voice_live_active(void) { return live; }
+static bool voice_busy(void) { return live; }
 static bool audio_stream_playing(void) { return stream; }
 static void power_fire(power_event_t event, bool sound) {
     assert(!sound);  // all automatic transitions are silent

@@ -3,7 +3,6 @@
 #include "app_speech.h"
 #include <stdio.h>
 #include "audio.h"
-#include "app_wake.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -67,7 +66,6 @@ void app_speech_begin(int gen, uint32_t session) {
     s_rx_us = 0; s_rx_packets = s_rx_gap_ms = s_rx_first_ms = s_rx_rejected = 0;
     s_output_started = audio_output_profile_read(false);
     s_progress_ms = s_started_us / 1000;
-    app_wake_suspend();
     tls_mem_speech(!strcmp(link_via(), "wifi"));
     audio_stream_begin();
     xSemaphoreGive(s_lock);

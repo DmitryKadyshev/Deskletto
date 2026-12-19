@@ -9,9 +9,6 @@ static bool s_power_off_failed;
 static int s_power_off_at, calls;
 static bool app_lab_event(const app_ev_t *e) { (void)e; calls++; return false; }
 static void esp_restart(void) { calls++; }
-static void app_wake_event(uint32_t a) { (void)a; calls++; }
-static void app_wake_end_event(int a, int b) { (void)a; (void)b; calls++; }
-static void app_voice_input_end(int a, int b, uint32_t s) { (void)a; (void)b; (void)s; calls++; }
 static bool handle_control_event(const app_ev_t *e) { (void)e; calls++; return false; }
 static bool s_setup, s_pair_hidden, s_menu;
 static char s_pair_code[17];
@@ -28,7 +25,6 @@ static void menu_tap(int x, int y) { (void)x; (void)y; calls++; }
 static void app_touch_event(const app_ev_t *e) { (void)e; calls++; }
 /* PRODUCTION_TOUCH */
 static bool handle_link_event(const app_ev_t *e) { (void)e; calls++; return false; }
-static void handle_agent_capabilities(const app_ev_t *e) { (void)e; calls++; }
 static bool handle_server_event(const app_ev_t *e) { (void)e; calls++; return false; }
 static void handle_power_reaction(int event) { (void)event; }
 static void device_input(const app_ev_t *event) { (void)event; }
@@ -36,7 +32,7 @@ static void device_input(const app_ev_t *event) { (void)event; }
 int main(void) {
     const app_ev_type_t blocked[] = {EV_PTT_DOWN, EV_PTT_UP, EV_BOOT_SHORT, EV_BOOT_LONG,
         EV_TAP, EV_PET, EV_SHAKE, EV_PICKUP, EV_SWIPE_UP, EV_DRAG, EV_MENU_HOLD,
-        EV_TOUCH_DOWN, EV_VOICE_WAKE, EV_SETUP_START};
+        EV_TOUCH_DOWN, EV_SETUP_START};
     for (int state = 0; state < PWR_STATE_COUNT; state++) {
         s_power = state;
         for (unsigned i = 0; i < sizeof blocked / sizeof *blocked; i++) {
@@ -64,7 +60,7 @@ int main(void) {
     s_power = PWR_DARK;
     const app_ev_type_t allowed[] = {EV_PWR_SHORT, EV_PWR_LONG, EV_LINK_UP, EV_LINK_DOWN,
         EV_SRV_TEXT, EV_SRV_SPEAK, EV_SRV_WELCOME, EV_SRV_CRON, EV_SRV_ACTIVITY, EV_SRV_STATE,
-        EV_INPUT_END, EV_VOICE_END, EV_AGENT_CAPS};
+        EV_SRV_SET, EV_SRV_ERROR, EV_SRV_SPEAK_END};
     for (unsigned i = 0; i < sizeof allowed / sizeof *allowed; i++) {
         calls = 0; app_ev_t e = {.type = allowed[i]}; app_handle(&e); assert(calls);
     }

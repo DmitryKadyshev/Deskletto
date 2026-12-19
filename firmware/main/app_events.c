@@ -1,3 +1,4 @@
+#include "voice_local.h"
 #include "device_api.h"
 #include "app_lab.h"
 #include "app_journal.h"
@@ -131,8 +132,6 @@ static void handle_touch_event(const app_ev_t *e) {
 }
 
 static void handle_link_down(void) {
-    app_voice_live_stop(false);
-    app_wake_suspend();
     if (s_online) s_down_ms = now_ms();
     s_online = false;
     s_srv = SS_IDLE;
@@ -142,7 +141,7 @@ static void handle_link_down(void) {
     g_face.cron_due = -1;
     face_unlock();
     menu_sync();
-    if (talk_is_listening(s_talk)) { audio_mic_gate(false, NULL); app_wake_recording_stop(); }
+    if (talk_is_listening(s_talk)) { audio_mic_gate(false, NULL); }
     talk_fire(TE_ABORT);
     stop_speech(false);
 }
@@ -304,11 +303,7 @@ static void handle_speak_end_event(const app_ev_t *e) {
 
 static void handle_error_event(const app_ev_t *e) {
     app_journal_event(e);
-    app_voice_live_stop(false);
-    if (app_wake_recording()) app_wake_abort(true);
-    if (e->a == ERR_VOICE && app_voice_mode() == VOICE_REALTIME) {
-        audio_mic_gate(false, NULL); app_wake_recording_stop(); talk_fire(TE_ABORT);
-    } else talk_fire(TE_RESOLVE);
+    talk_fire(TE_RESOLVE);
     ESP_LOGW(TAG, "server error %d", (int)e->a);
     if (e->a == ERR_STT_EMPTY) {
         bool words = now_ms() - s_last_not_heard > 10 * 60000;
@@ -373,15 +368,6 @@ static bool handle_server_event(const app_ev_t *e) {
     }
 }
 
-static void handle_agent_capabilities(const app_ev_t *e) {
-    if (e->session && e->session != link_session()) return;
-    app_voice_capabilities(e->a, e->b);
-    if (e->a || !talk_is_listening(s_talk)) return;
-    audio_mic_gate(false, NULL);
-    app_wake_recording_stop();
-    talk_fire(TE_ABORT);
-}
-
 // A screen that went dark on its own (PWR_DARK) wakes to a touch or a lift. The button's dark (PWR_DARK_MANUAL)
 // never does. The waking touch only wakes: the rest of that gesture is swallowed.
 static bool s_touch_wake_swallow;
@@ -409,7 +395,7 @@ static bool dark_input_ignored(const app_ev_t *e) {
     if (type == EV_BOOT_LONG && e->a == 1) return false; // internal service reboot
     bool key_or_touch = type >= EV_PTT_DOWN && type <= EV_PICKUP &&
                         type != EV_PWR_SHORT && type != EV_PWR_LONG;
-    bool gesture = type >= EV_SWIPE_UP && type <= EV_VOICE_WAKE;
+    bool gesture = type >= EV_SWIPE_UP && type <= EV_TOUCH_DOWN;
     return power_is_dark(s_power) && (key_or_touch || gesture || type == EV_SETUP_START);
 }
 
@@ -421,7 +407,7 @@ static bool power_reaction_blocked(void) {
     return s_setup || s_menu || s_pair_code[0] || s_power_off_at ||
         s_power == PWR_GOODBYE || s_power == PWR_DARK_MANUAL ||
         s_talk != TALK_IDLE || s_gen >= 0 || audio_stream_playing() ||
-        audio_mic_is_open() || app_voice_live_active() || s_act_own;
+        audio_mic_is_open() || voice_busy() || s_act_own;
 }
 
 static void handle_power_reaction(int event) {
@@ -439,29 +425,17 @@ static void handle_power_reaction(int event) {
     disp_wake();
 }
 
-static bool handle_voice_event(const app_ev_t *e) {
-    if (e->type == EV_VOICE_WAKE) { app_wake_event((uint32_t)e->a); return true; }
-    if (e->type == EV_VOICE_END) { app_wake_end_event(e->a, e->b); return true; }
-    if (e->type == EV_INPUT_END) { app_voice_input_end(e->a, e->b, e->session); return true; }
-    return false;
-}
-
 void app_handle(const app_ev_t *e) {
     device_input(e);
     if (e->type == EV_POWER_REACTION) { handle_power_reaction(e->a); return; }
     if (intercept_input(e)) return;
     if (s_power_off_failed && e->type == EV_PWR_SHORT) esp_restart();
     if (s_power_off_at && e->type != EV_PWR_LONG) return;
-    if (handle_voice_event(e)) return;
     if (handle_control_event(e)) return;
     if (is_touch_event(e->type)) {
         handle_touch_event(e);
         return;
     }
     if (handle_link_event(e)) return;
-    if (e->type == EV_AGENT_CAPS) {
-        handle_agent_capabilities(e);
-        return;
-    }
     handle_server_event(e);
 }

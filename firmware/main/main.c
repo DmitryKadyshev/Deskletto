@@ -10,7 +10,6 @@
 #include "app.h"
 #include "standalone_mcp.h"
 #include "ui_text.h"
-#include "assets.h"
 #include "audio.h"
 #include "board.h"
 #include "canvas.h"
@@ -408,7 +407,6 @@ void app_main(void) {
     bool setup_requested = settings_take_provisioning();  // one-shot flag from older firmware
     wifi_start_sta();
     g_face_mtx = xSemaphoreCreateMutex();
-    ESP_ERROR_CHECK(assets_init() ? ESP_OK : ESP_FAIL);
     initialize_home_face();
     g_face.rng ^= (uint32_t)esp_timer_get_time();  // its idle moves differ from boot to boot (the simulator keeps the fixed seed)
     ml_init(&g_face.life,g_face.rng);

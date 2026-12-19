@@ -1,3 +1,4 @@
+#include "voice_local.h"
 #include "app_lab.h"
 #include "app_internal.h"
 #include "audio.h"
@@ -30,7 +31,7 @@ const char *app_lab_screen(void) {
     face_unlock(); return name;
 }
 static bool available(void) {
-    return s_menu && !app_voice_live_active() && !talk_is_listening(s_talk) && s_srv == SS_IDLE && s_gen < 0 && !audio_stream_playing() && !s_act_own;
+    return s_menu && !voice_busy() && !talk_is_listening(s_talk) && s_srv == SS_IDLE && s_gen < 0 && !audio_stream_playing() && !s_act_own;
 }
 bool app_lab_open(void) {
     if (!available()) return false;

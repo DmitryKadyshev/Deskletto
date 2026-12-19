@@ -35,7 +35,7 @@ static int64_t esp_timer_get_time(void) { return now * 1000; }
 static bool power_is_active(int p) { return p == 1; }
 static bool audio_stream_playing(void) { return playing; }
 static bool audio_mic_is_open(void) { return mic; }
-static bool app_voice_live_active(void) { return live; }
+static bool voice_recording(void) { return live; }
 static bool standalone_mcp_enabled(void) { return standalone; }
 static uint32_t link_session(void) { return current_session; }
 static void link_send_json_in_session(const char *json, uint32_t session) {

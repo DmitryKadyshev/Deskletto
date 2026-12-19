@@ -33,7 +33,7 @@ def main():
         exe = str(Path(temporary) / "mcp-test")
         flags = [os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
                  "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
-                 "-Ifirmware/main", f"-I{json}"]
+                 "-DCJSON_NESTING_LIMIT=16", "-Ifirmware/main", f"-I{json}"]
         phrases = str(Path(temporary) / "phrases-test")
         subprocess.run([*flags, "firmware/main/phrases.c", "firmware/sim/phrases_test.c", "-o", phrases], cwd=ROOT, check=True)
         subprocess.run([phrases], cwd=ROOT, check=True)

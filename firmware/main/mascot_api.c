@@ -1,3 +1,4 @@
+#include "voice_local.h"
 #include "agent_io.h"
 #include "mascot_api.h"
 #include "standalone_mcp.h"
@@ -90,7 +91,7 @@ void mascot_api_command(cJSON *j,const char *type,uint32_t session,char *reply,s
 }
 static bool input_busy(void) {
     return s_setup || s_menu || s_pair_code[0] || s_power_off_at || !power_is_active(s_power) ||
-        s_talk!=TALK_IDLE || s_srv!=SS_IDLE || s_act_own || s_gen>=0 || audio_mic_is_open() || app_voice_live_active();
+        s_talk!=TALK_IDLE || s_srv!=SS_IDLE || s_act_own || s_gen>=0 || audio_mic_is_open() || voice_recording();
 }
 
 static void apply_overlay(bool playing) {

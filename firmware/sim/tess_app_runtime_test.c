@@ -15,7 +15,7 @@ static char s_pair_code[17];
 enum { SS_IDLE, SS_TRANSCRIBING, SS_THINKING };
 
 static bool app_lab_active(void) { return lab; }
-static bool app_voice_live_active(void) { return live; }
+static bool voice_busy(void) { return live; }
 static bool audio_stream_playing(void) { return playing; }
 static unsigned audio_stream_played_ms(void) { return mic_played ? 1u : 0u; }
 static bool audio_mic_is_open(void) { return mic_open; }

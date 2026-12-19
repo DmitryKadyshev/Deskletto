@@ -312,7 +312,6 @@ static void speaker_task(void *arg) {
     }
 }
 static mic_frame_fn s_mic_fn;
-static bool s_wake_capture;
 static uint32_t s_capture_epoch;
 static bool capture_requested(void) {
     portENTER_CRITICAL(&s_audio_mux);
@@ -345,7 +344,7 @@ void audio_mic_status(audio_mic_status_t *status) {
     if (!status) return;
     portENTER_CRITICAL(&s_audio_mux);
     status->dozing = s_codecs_down;
-    status->open = s_gate && !s_mic_closing && !s_wake_capture;
+    status->open = s_gate && !s_mic_closing;
     status->enabled = s_capture.adc_enabled;
     status->rx_enabled = s_capture.rx_enabled;
     status->adc_enabled = s_capture.adc_enabled;
@@ -353,9 +352,9 @@ void audio_mic_status(audio_mic_status_t *status) {
     status->idle_reads = s_capture.idle_reads;
     portEXIT_CRITICAL(&s_audio_mux);
 }
-static void finish_capture_gate(bool open, bool local_wake) {
-    // Only DMA reads preempt rendering; queued TLS/VAD runs at 7, wake inference at 6.
-    if (s_mic_task) { vTaskPrioritySet(s_mic_task, open && !local_wake ? 9 : 6); xTaskNotifyGive(s_mic_task); }
+static void finish_capture_gate(bool open) {
+    // Prioritize active DMA reads over rendering.
+    if (s_mic_task) { vTaskPrioritySet(s_mic_task, open ? 9 : 6); xTaskNotifyGive(s_mic_task); }
     if (open) audio_kick();
     wait_capture(open);
     if (!open && capture_stopped()) {
@@ -365,7 +364,7 @@ static void finish_capture_gate(bool open, bool local_wake) {
     }
 }
 static void deliver_queued(void *context, const int16_t *frame, const uint8_t *ima, uint32_t epoch);
-static bool capture_gate(bool open, mic_frame_fn fn, bool local_wake, const uint32_t *expected) {
+static bool capture_gate(bool open, mic_frame_fn fn, const uint32_t *expected) {
     if (open) audio_sfx_quiet();
     if (!open) {
         portENTER_CRITICAL(&s_audio_mux);
@@ -382,7 +381,7 @@ static bool capture_gate(bool open, mic_frame_fn fn, bool local_wake, const uint
         portEXIT_CRITICAL(&s_audio_mux); xSemaphoreGive(s_mic_read_lock); return false;
     }
     portEXIT_CRITICAL(&s_audio_mux);
-    if (open && !local_wake && !mic_delivery_start(deliver_queued, NULL, s_duplex && !local_wake)) {
+    if (open && !mic_delivery_start(deliver_queued, NULL, s_duplex)) {
         xSemaphoreGive(s_mic_read_lock); return false;
     }
     portENTER_CRITICAL(&s_audio_mux);
@@ -390,13 +389,12 @@ static bool capture_gate(bool open, mic_frame_fn fn, bool local_wake, const uint
         portEXIT_CRITICAL(&s_audio_mux); xSemaphoreGive(s_mic_read_lock); mic_delivery_stop(); return false;
     }
     ++s_capture_epoch;
-    s_wake_capture = open && local_wake;
     if (open) s_mic_fn = fn;
     s_gate = open;
     s_mic_closing = false;
     portEXIT_CRITICAL(&s_audio_mux);
     xSemaphoreGive(s_mic_read_lock);
-    finish_capture_gate(open, local_wake);
+    finish_capture_gate(open);
     return capture_done(open);
 }
 // RX handlers hold the route lock: invalidate capture without waiting for a
@@ -412,20 +410,16 @@ bool audio_mic_request_stop_epoch(uint32_t epoch) {
     if (s_mic_task) xTaskNotifyGive(s_mic_task);
     return true;
 }
-bool audio_mic_start_epoch(mic_frame_fn fn, uint32_t epoch) { return capture_gate(true, fn, false, &epoch); }
+bool audio_mic_start_epoch(mic_frame_fn fn, uint32_t epoch) { return capture_gate(true, fn, &epoch); }
 void audio_mic_set_duplex(bool enabled) { s_duplex = enabled; }
-bool audio_mic_gate(bool open, mic_frame_fn fn) { return capture_gate(open, fn, false, NULL); }
-bool audio_wake_gate(bool open, mic_frame_fn fn) {
-    if (open || s_wake_capture) capture_gate(open, fn, true, NULL);
-    return open ? s_capture.ready && s_wake_capture : capture_stopped();
-}
+bool audio_mic_gate(bool open, mic_frame_fn fn) { return capture_gate(open, fn, NULL); }
 uint32_t audio_capture_epoch(void) {
     portENTER_CRITICAL(&s_audio_mux); uint32_t epoch = s_capture_epoch; portEXIT_CRITICAL(&s_audio_mux); return epoch;
 }
-bool audio_mic_is_open(void) { return s_gate && !s_mic_closing && !s_wake_capture; }
+bool audio_mic_is_open(void) { return s_gate && !s_mic_closing; }
 static void prepare_voice(int16_t *buf, int32_t *dc) {
     mic_capture_center(buf, MIC_FRAME_SAMPLES, dc);
-    s_mic_level = s_wake_capture ? 0.f : audio_signal_level(buf, MIC_FRAME_SAMPLES, -52.f, 38.f);
+    s_mic_level = audio_signal_level(buf, MIC_FRAME_SAMPLES, -52.f, 38.f);
     if (!s_duplex && audio_self_audible()) memset(buf, 0, MIC_FRAME_SAMPLES * sizeof buf[0]);
 }
 static bool task_requested(void *context) { (void)context; return capture_requested(); }
@@ -452,12 +446,11 @@ static void task_deliver(void *context, int16_t *frame, const uint8_t *reference
     xSemaphoreTake(s_mic_read_lock, portMAX_DELAY);
     if (epoch == audio_capture_epoch()) {
         if (frame) prepare_voice(frame, dc);
-        if (s_wake_capture) { if (s_mic_fn) s_mic_fn(frame, MIC_FRAME_SAMPLES, NULL); }
-        else mic_delivery_push(frame, epoch, reference);
+        mic_delivery_push(frame, epoch, reference);
     }
     xSemaphoreGive(s_mic_read_lock);
 }
-static bool task_duplex(void *context) { (void)context; return s_duplex && !s_wake_capture; }
+static bool task_duplex(void *context) { (void)context; return s_duplex; }
 static uint32_t task_epoch(void *context) { (void)context; return audio_capture_epoch(); }
 static const mic_task_config_t s_mic_task_config = {
     .context = &s_capture, .requested = task_requested, .sync = task_sync, .read = task_read,

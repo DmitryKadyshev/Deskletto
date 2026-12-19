@@ -23,12 +23,12 @@ static void test_control_slot_order_and_coalescing(void) {
     app_mailbox_t ordered = {0};
     app_ev_t event;
     // The added control slots keep key/speech ordering and coalesce welcome updates.
-    app_mailbox_put(&ordered, 0, (app_ev_t){10, 1, 0, 1}); // speech
-    app_mailbox_put(&ordered, 3, (app_ev_t){11, 2, 0, 1}); // KEY release
-    app_mailbox_put(&ordered, 8, (app_ev_t){12, 0, 0, 0}); // disconnect
-    app_mailbox_put(&ordered, 9, (app_ev_t){13, 70, 0, 1}); // stale welcome
-    app_mailbox_put(&ordered, 9, (app_ev_t){13, 80, 1, 2}); // latest welcome
-    assert(ordered.pending == (uint16_t)((1u << 0) | (1u << 3) | (1u << 8) | (1u << 9)));
+    app_mailbox_put(&ordered, APP_MAILBOX_SRV_SPEAK, (app_ev_t){10, 1, 0, 1}); // speech
+    app_mailbox_put(&ordered, APP_MAILBOX_PTT_UP, (app_ev_t){11, 2, 0, 1}); // KEY release
+    app_mailbox_put(&ordered, APP_MAILBOX_LINK_DOWN, (app_ev_t){12, 0, 0, 0}); // disconnect
+    app_mailbox_put(&ordered, APP_MAILBOX_SRV_WELCOME, (app_ev_t){13, 70, 0, 1}); // stale welcome
+    app_mailbox_put(&ordered, APP_MAILBOX_SRV_WELCOME, (app_ev_t){13, 80, 1, 2}); // latest welcome
+    assert(ordered.pending == (uint16_t)((1u << APP_MAILBOX_SRV_SPEAK) | (1u << APP_MAILBOX_PTT_UP) | (1u << APP_MAILBOX_LINK_DOWN) | (1u << APP_MAILBOX_SRV_WELCOME)));
     assert(app_mailbox_take(&ordered, &event) && event.type == 10);
     assert(app_mailbox_take(&ordered, &event) && event.type == 11);
     assert(app_mailbox_take(&ordered, &event) && event.type == 12);
@@ -58,5 +58,5 @@ int main(void) {
     test_control_slot_order_and_coalescing();
     test_all_slots_and_counter_wrap();
     test_latest_same_slot_wins();
-    puts("app-mailbox: bounded coalescing, 10-slot ordering and counter wrap passed");
+    puts("app-mailbox: bounded coalescing, reserved slot ordering and counter wrap passed");
 }
