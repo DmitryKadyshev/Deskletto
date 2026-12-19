@@ -1,3 +1,4 @@
+#include "link_usb.h"
 #include "owner_credentials.h"
 #include "owner_pair.h"
 #include "storage_sd.h"

@@ -263,83 +263,15 @@ static void guide_button_cue(scene_t *s, const agent_menu_t *m) {
     sc_capsule(s, x - 8, y + 9, x, y, 2, UI_GOLD, 1);
     sc_capsule(s, x, y, x + 8, y + 9, 2, UI_GOLD, 1);
 }
-static void guide_voice_missing(scene_t *s, const agent_menu_t *m, bool stt, bool known, float dy) {
-    if (!known) {
-        guide_line(s, m->online ? "Checking voice..." : "Agent is offline", 216 + dy, TEXT);
-        guide_hint(s, "Connect, then check again", 260 + dy);
-    } else {
-        guide_line(s, stt ? "Voice input isn't set up" : "Replies will use text", 216 + dy, TEXT);
-        guide_hint(s, m->voice_mode != VOICE_CLASSIC ? "Set up voice on your agent" :
-                   stt ? "Enable STT on your agent" : "Enable TTS on your agent", 260 + dy);
-    }
-    tile(s, m, AGENT_HIT_REFRESH, 240, 356, 220, 28, TILE);
-    sc_label(s, TXT_CHOICE, m->request_pending ? "Checking..." : "Check again", 240, 356, 0,
-             m->online ? ACCENT : MUTED, 1);
-}
-static void guide_voice_input(scene_t *s, const agent_menu_t *m, float dy, bool voice_wake) {
-    if (m->voice_mode == VOICE_LIVE) {
-        guide_line(s, voice_wake ? "Say 'Hi Tessa' or press KEY." : "Press KEY, then talk.", 216 + dy, TEXT);
-        guide_line(s, "Keep talking after replies.", 260 + dy, TEXT);
-        guide_hint(s, "Press KEY to end GPT Live.", 316 + dy);
-        return;
-    }
-    bool native = m->voice_mode != VOICE_CLASSIC;
-    const char *start = voice_wake ? "Home: 'Hi Tessa', then talk." : native ? "Press KEY, then talk." : "Hold KEY to talk.";
-    const char *hint = voice_wake ? (native ? "KEY also works." : "Or hold KEY; release to send.") :
-                       native ? "KEY also ends recording." : "Mic is off in between.";
-    guide_line(s, start, 216 + dy, TEXT);
-    guide_line(s, voice_wake || native ? "Pause to send." : "Release to send.", 260 + dy, TEXT);
-    guide_hint(s, hint, 316 + dy);
-}
-static void guide_voice(scene_t *s, const agent_menu_t *m, bool stt, float dy, bool voice_wake) {
-    bool known = m->online && m->capabilities_known;
-    bool ready = known && capability_ready(m, stt);
-    if (!ready) { guide_voice_missing(s, m, stt, known, dy); return; }
-    if (stt) { guide_voice_input(s, m, dy, voice_wake); return; }
-    guide_line(s, m->volume >= 20 ? "Voice replies are ready" : "Volume is below 20", 216 + dy, TEXT);
-    guide_line(s, "Volume 20+ for voice.", 260 + dy, TEXT);
-    guide_hint(s, "Lower volume for text.", 316 + dy);
-}
-static void guide_heading(scene_t *s, const agent_menu_t *m, float dy) {
-    static const char *const titles[] = {"Hello, I'm Kubik", "Talk to your agent", "Replies your way", "You're ready"};
-    static const int icons[] = {ICON_AUDIO_LINES, ICON_MIC, ICON_VOLUME_2, ICON_CHECK};
-    uint32_t color = m->guide_step == 1 || m->guide_step == 3 ? ACCENT : UI_GOLD;
-    if (m->guide_step == 1 || m->guide_step == 2) {
-        bool known = m->online && m->capabilities_known;
-        if (!known || !capability_ready(m, m->guide_step == 1)) color = known ? CORAL : MUTED;
-    }
-    sc_icon(s, icons[m->guide_step], 68, 120 + dy, 56, color, 1);
-    fitted(s, titles[m->guide_step], TXT_PAGE_BODY, 116, 120 + dy, -1, 324, TEXT);
-}
-static void guide_content(scene_t *s, const agent_menu_t *m, float dy, bool voice_wake) {
-#ifdef KUBIK_MCP_ONLY
-    (void)voice_wake;
+static void guide_content(scene_t *s, const agent_menu_t *m, float dy) {
     static const char *const headings[] = {"Meet Tess Mascot", "Connect Wi-Fi", "Enable Standalone MCP", "Find the MCP address"};
-    static const char *const lines[] = {"Press BOOT to go back.", "Open Settings then Status.", "Use the USB setup page.", "Open Settings then MCP."};
-    static const char *const hints[] = {"Hold BOOT for Settings.", "Choose Network → Wi-Fi.", "Copy the token into your client.", "Use the address and token."};
+    static const char *const lines[] = {"Press BOOT to go back.", "Open Settings then Status.", "Sign in at the device IP.", "Open Settings then MCP."};
+    static const char *const hints[] = {"Hold BOOT for Settings.", "Choose Network → Wi-Fi.", "Create a token in Access.", "Use the address and token."};
     fitted(s, headings[m->guide_step], TXT_PAGE_BODY, 44, 120 + dy, -1, 392, TEXT);
     guide_line(s, lines[m->guide_step], 216 + dy, TEXT);
     guide_hint(s, hints[m->guide_step], 290 + dy);
-#else
-    guide_heading(s, m, dy);
-    if (m->guide_step == 1 || m->guide_step == 2) { guide_voice(s, m, m->guide_step == 1, dy, voice_wake); return; }
-    if (m->guide_step == 0) {
-        guide_line(s, m->online ? "Your agent is connected" : "Agent is offline", 216 + dy, TEXT);
-        guide_line(s, "Press BOOT to go back.", 272 + dy, TEXT);
-        guide_hint(s, "Hold BOOT to open/close Settings.", 316 + dy);
-    } else {
-        // Explain the two real destinations without a pretend interactive tile.
-        sc_icon(s, ICON_BRAIN, 64, 220 + dy, 40, ACCENT, 1);
-        sc_label(s, TXT_PAGE_BODY, "Agent", 104, 204 + dy, -1, TEXT, 1);
-        sc_label(s, TXT_CHOICE, "Model and voice", 104, 240 + dy, -1, MUTED, 1);
-        sc_icon(s, ICON_CIRCLE_HELP, 64, 300 + dy, 40, UI_GOLD, 1);
-        sc_label(s, TXT_PAGE_BODY, "Guide", 104, 284 + dy, -1, TEXT, 1);
-        sc_label(s, TXT_CHOICE, "Replay this tour", 104, 320 + dy, -1, MUTED, 1);
-        guide_hint(s, "Hold BOOT to open/close Settings.", 364 + dy);
-    }
-#endif
 }
-static void guide(scene_t *s, const agent_menu_t *m, bool voice_wake) {
+static void guide(scene_t *s, const agent_menu_t *m) {
     if (m->guide_step > 3) return;
     tile(s, m, AGENT_HIT_GUIDE_SKIP, 408, 42, 52, 30, TILE);
     sc_label(s, TXT_CHOICE, "Skip", 408, 42, 0, MUTED, 1);
@@ -350,7 +282,7 @@ static void guide(scene_t *s, const agent_menu_t *m, bool voice_wake) {
     t = t < 0 ? 0 : t > 1 ? 1 : t;
     float ease = 1 - (1 - t) * (1 - t) * (1 - t);
     guide_button_cue(s, m);
-    guide_content(s, m, 10 * (1 - ease), voice_wake);
+    guide_content(s, m, 10 * (1 - ease));
     ui_enter(s, first, m->guide_elapsed);
     face_agent_hit_t hit = m->guide_step == 3 ? AGENT_HIT_GUIDE_DONE : AGENT_HIT_GUIDE_NEXT;
     tile(s, m, hit, 240, 428, 220, 32, UI_GOLD);
@@ -358,10 +290,9 @@ static void guide(scene_t *s, const agent_menu_t *m, bool voice_wake) {
              m->guide_step == 3 ? "Open settings" : m->guide_step ? "Next" : "Let's go",
              240, 428, 0, UI_INK, 1);
 }
-void face_agent_draw(scene_t *s, const agent_menu_t *m, bool is_tess) {
+void face_agent_draw(scene_t *s, const agent_menu_t *m) {
     if (!s || !m || !m->open) return;
-    bool voice_wake = is_tess;
-    if (m->view == AGENT_VIEW_GUIDE) { guide(s, m, voice_wake); return; }
+    if (m->view == AGENT_VIEW_GUIDE) { guide(s, m); return; }
     header(s, m);
     int first = s->n;
     switch (m->view) {

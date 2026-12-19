@@ -53,7 +53,7 @@ static void draw_live_status(const face_t *f, scene_t *s) {
 static void draw_menu_screen(face_t *f, scene_t *s) {
     if (f->status.open) draw_status(&f->status, s);
     else if (f->journal.open) event_journal_draw(&f->journal, s);
-    else if (f->agent.open) face_agent_draw(s, &f->agent, true);
+    else if (f->agent.open) face_agent_draw(s, &f->agent);
     else {
         draw_menu(f, s);
         draw_bubble(f, s);

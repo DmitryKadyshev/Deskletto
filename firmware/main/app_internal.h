@@ -100,8 +100,6 @@ void power_fire(power_event_t event, bool sound);
 bool talk_fire(talk_event_t event);
 void stop_speech(bool tell_server);
 void finish_turn(talk_event_t why);
-int offline_icon(void);
-void offline_bubble(float seconds);
 void ptt_down(void);
 void ptt_up(void);
 void volume_bubble(int level);

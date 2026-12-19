@@ -1,3 +1,4 @@
+#include "link_usb.h"
 #include "device_api.h"
 #include "frame_diagnostics.h"
 #include "app_lab.h"
@@ -120,13 +121,12 @@ void app_set_preferences(cJSON *j, char *reply, size_t cap) {
     app_wake_configuration_busy(false);
 }
 // Hooks that last for a `ms` given (or their default): the view turns about a changing axis (as in `sim rotate`),
-// a finger rubs the character (as in `sim rub vigorous`), or the Wi-Fi session stops (routing test; nothing is saved).
+// a finger rubs the character, or a USB diagnostic overrides the power policy temporarily.
 static bool sim_timed_hook(cJSON *j, const char *event) {
     cJSON *ms = cJSON_GetObjectItem(j, "ms");
     int64_t given = cJSON_IsNumber(ms) && ms->valueint > 0 ? ms->valueint : 0;
     if (!strcmp(event, "spin")) s_debug_spin_until = now_ms() + (given ? given : 8000);
     else if (!strcmp(event, "rub")) s_debug_rub_until = now_ms() + (given ? given : 9000);
-    else if (!strcmp(event, "wifi")) link_pause_wifi(given ? (uint32_t)given : 30000);
     else if (!strcmp(event, "power-network") && link_usb_host_present())
         s_debug_network_until = now_ms() + (given > 120000 ? 120000 : given ? given : 120000);
     else return false;

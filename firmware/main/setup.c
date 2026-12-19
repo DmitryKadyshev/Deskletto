@@ -1,7 +1,7 @@
 #include "setup.h"
 #include "setup_dns.h"
 #include "setup_request.h"
-#include "muse_json.h"
+#include "setup_json.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -249,7 +249,7 @@ static esp_err_t connect_post(httpd_req_t *r) {
     cJSON *request = setup_read_request(r);
     if (!request) return fail(r, "bad_request");
     const char *error = queue_connect(request);
-    muse_json_clear(request);
+    setup_json_clear(request);
     if (error) return fail(r, error);
     note_event(SETUP_EV_SEND);
     cJSON *ok = cJSON_CreateObject();

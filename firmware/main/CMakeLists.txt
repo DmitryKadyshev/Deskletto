@@ -27,7 +27,7 @@ target_add_binary_data(${COMPONENT_LIB} "dashboard.html" TEXT)
 target_add_binary_data(${COMPONENT_LIB} "dashboard.js" TEXT)
 target_add_binary_data(${COMPONENT_LIB} "dashboard.css" TEXT)
 target_add_binary_data(${COMPONENT_LIB} "phrases.js" TEXT)
-target_sources(${COMPONENT_LIB} PRIVATE muse_store.c muse_json.c setup_request.c)
+target_sources(${COMPONENT_LIB} PRIVATE muse_store.c setup_json.c setup_request.c)
 # Only the CPU FFT workspace leases LP SRAM; keep the SDK algorithm unchanged.
 # Source properties must be set in the component's directory, not main's.
 if(KUBIK_CHARACTER STREQUAL "TESS")
@@ -44,7 +44,6 @@ set_property(SOURCE "${lwip_dir}/lwip/src/core/tcp_out.c" TARGET_DIRECTORY ${lwi
 target_include_directories(${lwip_lib} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(${lwip_lib} PRIVATE ESP_IDF_LWIP_HOOK_FILENAME="lwip_hooks.h")
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)
-target_compile_definitions(${COMPONENT_LIB} PRIVATE KUBIK_MCP_ONLY=1)
 
 # Keep readable sources; store only gzip bytes and serve them directly to browsers.
 idf_build_get_property(python PYTHON)
@@ -71,7 +70,7 @@ endif()
 # Configuration and diagnostic handlers are cold paths; preserve flash headroom.
 set_source_files_properties(connection_store.c connection_record.c
     app_nvs.c wifi.c setup.c setup_request.c app_control.c app_state.c app_events.c app_runtime.c
-    muse_store.c muse_json.c
+    muse_store.c setup_json.c
     status_json.c frame_diagnostics.c app_speech.c link_usb.c app_lab.c
     agent_menu.c agent_protocol.c settings.c screen_lab_fixture.c screen_lab_events.c screen_lab.c
     app_protocol.c app_menu.c app_guide.c app_status.c

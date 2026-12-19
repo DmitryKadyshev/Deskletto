@@ -283,27 +283,6 @@ void finish_turn(talk_event_t why) {
     ESP_LOGI(TAG, "sent turn %d (%d ms)", s_turn, ms);
 }
 
-// Why Kubik cannot talk right now: no Wi-Fi, no server, or a server that
-// does not know Kubik (link.c tells which).
-int offline_icon(void) {
-    if (!wifi_sta_connected()) return BUB_NO_WIFI;
-    switch (link_last_problem()) {
-    case LINK_NO_PLUGIN: return BUB_PLUGIN;
-    case LINK_REFUSED: case LINK_KEY_CHANGED: return BUB_KEY;
-    default: return BUB_NO_SERVER;
-    }
-}
-void offline_bubble(float seconds) {
-    int icon = offline_icon();
-    int key_text = link_last_problem() == LINK_KEY_CHANGED ? STR_SERVER_KEY_CHANGED : STR_NOT_ALLOWED;
-    int text = icon == BUB_PLUGIN ? STR_ADD_TO_OPENCLAW : icon == BUB_KEY ? key_text
-             : icon == BUB_NO_SERVER ? STR_OPENCLAW_OFFLINE : -1;
-    if (icon == BUB_NO_SERVER && !wifi_time_ready() && !strncmp(g_settings.server_url, "wss://", 6))
-        text = STR_WAITING_FOR_TIME;
-    bubble((bubble_icon_t)icon, text, seconds);
-}
-
-// KEY: hold to talk, or press once to start and once more to send.
 void setup_enter(setup_reason_t why) {
     app_voice_live_stop(true);
     app_wake_abort(true);
@@ -315,8 +294,7 @@ void setup_enter(setup_reason_t why) {
     s_setup_greeted_phone = false;
     s_setup_reason = why;
     stop_speech(true);
-    link_set_wifi_allowed(false);  // Wi-Fi sessions pause; USB keeps working
-    if (link_wifi_stopped()) setup_start(why);
+    setup_start(why);
     s_setup_wait_ms = 0;
     audio_sfx(SFX_SETUP);
 }
@@ -328,12 +306,10 @@ void setup_leave(void) {
     setup_stop();
     s_setup = false;
     s_setup_phase = SETUP_OFF;
-    link_set_wifi_allowed(true);
 }
 
 static bool setup_ready(void) {
     if (setup_active()) return true;
-    if (!link_wifi_stopped()) return false;
     setup_start(s_setup_reason); return setup_active();
 }
 // What the phone does on the setup page, answered in sound: it opens, refreshes the network list, sends the form.

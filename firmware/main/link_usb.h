@@ -5,7 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Fits 16 maximum-length, JSON-escaped model IDs plus voice metadata.
+// USB configuration accepts bounded JSON only.
+#define LINK_USB_REQUEST_MAX 4096
 #define LINK_USB_CONFIG_REPLY_CAP 6144
 
 enum {
@@ -15,6 +16,7 @@ enum {
 };
 
 typedef void (*usb_config_handler_t)(const char *json, size_t len, char *reply, size_t cap);
+bool link_usb_host_present(void);
 void link_usb_start(usb_config_handler_t handler);
 uint8_t link_usb_crc8(uint8_t crc, const uint8_t *data, size_t len);
 bool link_usb_frame(uint8_t type, const void *first, size_t first_len,

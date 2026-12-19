@@ -1,5 +1,5 @@
-#include "muse_json.h"
-#include "muse_store.h"
+#include "setup_json.h"
+#include "mbedtls/platform_util.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -25,19 +25,19 @@ static bool bounded(const char *bytes, size_t size) {
     return !quoted && !depth;
 }
 
-cJSON *muse_json_parse(const char *bytes, size_t size) {
+cJSON *setup_json_parse(const char *bytes, size_t size) {
     if (!bytes || !size || size > 16384 || memchr(bytes, 0, size) || !bounded(bytes, size)) return NULL;
     const char *end = NULL;
     cJSON *object = cJSON_ParseWithLengthOpts(bytes, size, &end, false);
     if (!object) return NULL;
     while (end < bytes + size && (*end == ' ' || *end == '\n' || *end == '\r' || *end == '\t')) end++;
-    if (end != bytes + size) { muse_json_clear(object); return NULL; }
+    if (end != bytes + size) { setup_json_clear(object); return NULL; }
     return object;
 }
 static void wipe_strings(cJSON *object) {
     for (cJSON *item = object; item; item = item->next) {
-        if (item->valuestring) muse_store_wipe(item->valuestring, strlen(item->valuestring));
+        if (item->valuestring) mbedtls_platform_zeroize(item->valuestring, strlen(item->valuestring));
         if (item->child) wipe_strings(item->child);
     }
 }
-void muse_json_clear(cJSON *object) { wipe_strings(object); cJSON_Delete(object); }
+void setup_json_clear(cJSON *object) { wipe_strings(object); cJSON_Delete(object); }

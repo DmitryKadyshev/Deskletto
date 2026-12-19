@@ -45,7 +45,7 @@ static void menu_geometry(void) {
     assert(text(&scene, "Events") && face_menu_hit(&face, 272, 36, &header_part) == MENU_EVENTS);
     face.menu.service = false; face_draw(&face, &scene);
     assert(!text(&scene, "Tess") && !text(&scene, "Plush"));
-    navigation(&face, &scene, "Agent", ICON_BRAIN, MENU_AGENT);
+    navigation(&face, &scene, "MCP", ICON_BRAIN, MENU_AGENT);
     navigation(&face, &scene, "Guide", ICON_CIRCLE_HELP, MENU_GUIDE);
     navigation(&face, &scene, "Status", ICON_GLOBE, MENU_STATUS);
     int part;
@@ -138,7 +138,7 @@ static void sound_geometry(void) {
     assert(face_menu_hit(&face, 127, 428, &part) == -1); // no bottom-row tiles in Sound
     scene_t scene; scene_begin(&scene, 0); face_draw(&face, &scene);
     assert(text(&scene, "Sound") && text(&scene, "Speech") && text(&scene, "Interface"));
-    assert(!text(&scene, "Agent") && !text(&scene, "Guide"));
+    assert(!text(&scene, "MCP") && !text(&scene, "Agent") && !text(&scene, "Guide"));
     assert(icon(&scene, ICON_AUDIO_LINES) && icon(&scene, ICON_VOLUME_X));
     assert(text(&scene, "Speech")->color == text(&scene, "Interface")->color);
     face.menu.ui_volume = 70; face_draw(&face, &scene);
@@ -174,11 +174,15 @@ static void status_navigation(void) {
     assert(device_status_drag(&f.status,240,200,false) && f.status.page==1);
     device_status_drag(&f.status,100,200,false); assert(f.status.page==1);
     device_status_tap(&f.status,400,428); assert(f.status.page==2);
+    face_draw(&f, &scene);
+    assert(text(&scene, "Standalone MCP") && !text(&scene, "Agent"));
     device_status_drag(&f.status,100,200,true); device_status_drag(&f.status,170,200,false);
     assert(f.status.page==1); device_status_tap(&f.status,240,200); assert(f.status.page==1);
     device_status_tap(&f.status,60,428); assert(f.status.page==0 && f.status.enter==0);
     device_status_tap(&f.status,240,428); assert(f.status.page==1);
     device_status_tap(&f.status,400,428); assert(f.status.page==2);
+    face_draw(&f, &scene);
+    assert(text(&scene, "Standalone MCP") && !text(&scene, "Agent"));
     device_status_tap(&f.status,8,428); assert(f.status.page==0);
     device_status_tap(&f.status,470,452); assert(f.status.page==1);
     f.status.page=1; device_status_tap(&f.status,240,428); assert(f.status.page==1);

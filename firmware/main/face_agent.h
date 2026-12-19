@@ -18,5 +18,5 @@ typedef enum {
     AGENT_HIT_MODEL_0,  // AGENT_HIT_MODEL_0 + n is list row n (up to AGENT_LIST_MAX)
 } face_agent_hit_t;
 
-void face_agent_draw(scene_t *scene, const agent_menu_t *menu, bool is_tess);
+void face_agent_draw(scene_t *scene, const agent_menu_t *menu);
 face_agent_hit_t face_agent_hit(const agent_menu_t *menu, int x, int y);

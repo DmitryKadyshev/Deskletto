@@ -10,9 +10,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "link.h"
 
-_Static_assert(LINK_USB_CONFIG_REPLY_CAP > LINK_USB_PAYLOAD_MAX, "shared RX/reply includes input sentinel");
+_Static_assert(LINK_USB_CONFIG_REPLY_CAP > LINK_USB_REQUEST_MAX, "shared RX/reply includes input sentinel");
 static SemaphoreHandle_t s_usb_mtx;
 static usb_config_handler_t s_config;
 typedef struct {
@@ -118,7 +117,7 @@ static void parser_header_byte(usb_parser_t *parser, uint8_t byte) {
     case 4:
         parser->len |= (size_t)byte << 8;
         parser->received = 0;
-        parser->state = parser->len > LINK_JSON_MAX ? 0 : (parser->len ? 5 : 6);
+        parser->state = parser->len > LINK_USB_REQUEST_MAX ? 0 : (parser->len ? 5 : 6);
         break;
     }
 }

@@ -76,28 +76,14 @@ static void device(const device_status_t *st, scene_t *s) {
     const char *values[] = {"ESP32-C6", st->hostname, st->mac};
     rows(s, labels, values, NULL);
 }
-#ifdef KUBIK_MCP_ONLY
 static const char *const pages[] = {"Network", "Device", "MCP"};
 static const char *const endpoint_label = "MCP endpoint";
 static const char *const empty_endpoint = "Unavailable";
 static const char *const endpoint_states[] = {"Unavailable", "Available"};
-#else
-static const char *const pages[] = {"Network", "Device", "Agent"};
-static const char *const endpoint_label = "Server address";
-static const char *const empty_endpoint = "Automatic LAN discovery";
-static const char *const endpoint_states[] = {"Not connected", "Connected"};
-#endif
 
 static void endpoint_hero(const device_status_t *st, scene_t *s) {
-#ifdef KUBIK_MCP_ONLY
     hero(s, ICON_BRAIN, st->agent ? UI_ACCENT : UI_MUTED, "Standalone MCP", UI_TEXT,
-         st->agent ? "Endpoint available" : "Check Wi-Fi and USB setup", 336);
-#else
-    bool wifi = !strcmp(st->route, "wifi"), usb = !strcmp(st->route, "usb");
-    hero(s, st->agent ? ICON_BRAIN : ICON_UNPLUG, st->agent ? UI_ACCENT : UI_ERROR,
-         endpoint_states[st->agent], UI_TEXT,
-         wifi ? "Server over Wi-Fi" : usb ? "Server over USB" : "No server link", 336);
-#endif
+         st->agent ? "Endpoint available" : "Check Wi-Fi and API token", 336);
 }
 
 static void agent(const device_status_t *st, scene_t *s) {
