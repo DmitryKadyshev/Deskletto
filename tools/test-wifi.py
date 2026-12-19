@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Exercise the real station recovery code with deterministic clock/radio stubs."""
 from pathlib import Path
+from native_sources import INCLUDES
 import subprocess
 import sys
 import tempfile
 
 root = Path(__file__).resolve().parent.parent
-source = "\n".join(line for line in (root / "firmware/main/wifi.c").read_text().splitlines()
+source = "\n".join(line for line in (root / "firmware/components/network/wifi.c").read_text().splitlines()
                    if not line.startswith("#include"))
 mock = r'''
 #include <assert.h>
@@ -476,7 +477,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-wifi-") as tmp:
     exe = Path(tmp) / "wifi"
     src.write_text(mock + source + test)
     subprocess.run(["cc", "-std=c11", "-O1", "-g", "-fsanitize=address,undefined", "-pthread",
-                    "-I" + str(root / "firmware/main"), str(src), "-o", str(exe)], check=True)
+                    *INCLUDES, str(src), "-o", str(exe)], check=True)
     subprocess.run([str(exe), "--diagnostic"], check=True)
     if sys.argv[1:] != ["--diagnostic"]:
         subprocess.run([str(exe)], check=True)

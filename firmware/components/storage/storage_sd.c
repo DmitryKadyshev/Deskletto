@@ -1,7 +1,6 @@
 // One owner for all FAT operations. Status readers only copy the last snapshot.
 #include "storage_sd.h"
 #include "storage_mode.h"
-#include "board.h"
 #include "app_nvs.h"
 #include "nvs.h"
 #include "driver/sdspi_host.h"
@@ -12,6 +11,8 @@
 #include "sdmmc_cmd.h"
 #include <stdio.h>
 #include <stdatomic.h>
+
+static int sd_chip_select;
 
 #define ROOT "0:/KUBIK"
 #define TMP ROOT "/TMP"
@@ -155,7 +156,7 @@ static void mount_card(void) {
     if (card) return;
     sdspi_device_config_t slot=SDSPI_DEVICE_CONFIG_DEFAULT();
     slot.host_id=SPI2_HOST;
-    slot.gpio_cs=PIN_SD_CS;
+    slot.gpio_cs=sd_chip_select;
     sdmmc_host_t host=SDSPI_HOST_DEFAULT();
     host.slot=SPI2_HOST;
     host.max_freq_khz=10000;
@@ -184,7 +185,8 @@ bool phrase_set_auth_audio(bool enabled) {
     auth_audio=enabled;
     return true;
 }
-void sd_card_boot(void) {
+void sd_card_boot(int chip_select) {
+    sd_chip_select=chip_select;
     uint8_t replies=0;
     keep_replies=persist("reply_cache",false,&replies) && replies==1;
     uint8_t audio=0;

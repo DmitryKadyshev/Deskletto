@@ -1,25 +1,7 @@
 #pragma once
+#include "voice_config.h"
 #define TRANSCRIPT_CAP 1921
-#include "cJSON.h"
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-
-typedef struct {
-    char base[129], model[65], key[257];
-} provider_t;
-typedef struct {
-    provider_t stt, tts;
-    char language[3], voice[49];
-    int speed;
-    // Appended to the existing blob. Zero keeps voice enabled on upgrade.
-    uint8_t stt_off, tts_off;
-} voice_config_t;
-
-void voice_load(void);
 bool voice_save(const cJSON *args);
-char *voice_public_config(void);
-const voice_config_t *voice_config(void);
 bool voice_busy(void);
 const char *voice_activity(int64_t *age);
 bool voice_cancel_request(void);

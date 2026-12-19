@@ -14,7 +14,7 @@ FMA.argtypes = [ctypes.c_float] * 3
 FMA.restype = ctypes.c_float
 
 def parameter(filename, name):
-    source = (ROOT / 'firmware/main' / filename).read_text()
+    source = (ROOT / 'firmware/components/character' / filename).read_text()
     match = re.search(r'^#define ' + re.escape(name) + r' ([0-9.]+)f\b', source, re.M)
     if not match:
         raise ValueError(f'Expected a literal float for {name}')
@@ -50,7 +50,7 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     for fused in (False, True):
-        path = ROOT / f"firmware/main/tess_scatter_material_{'fma' if fused else 'plain'}.h"
+        path = ROOT / f"firmware/components/character/tess_scatter_material_{'fma' if fused else 'plain'}.h"
         text = contents(fused)
         if args.check:
             if path.read_text() != text:

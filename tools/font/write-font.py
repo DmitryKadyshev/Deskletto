@@ -9,7 +9,7 @@ generated = subprocess.run(
     ["swift", str(root / "tools/font/gen-font.swift")],
     check=True, capture_output=True, text=True,
 ).stdout.splitlines(keepends=True)
-output = root / "firmware/main"
+output = root / "firmware/components/renderer"
 for old in output.glob("font_data_*.inc"):
     old.unlink()
 parts = []

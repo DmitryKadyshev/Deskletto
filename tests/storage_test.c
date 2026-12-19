@@ -166,7 +166,7 @@ static void test_agent_replies(void) {
 int main(void) {
     cJSON *empty=cJSON_CreateObject();
     mount_error=ESP_ERR_TIMEOUT;
-    sd_card_boot();
+    sd_card_boot(PIN_SD_CS);
     assert(storage_begin() && !card);
     mount_error=ESP_FAIL;
     assert(storage_command("rescan",empty)==202 && !vol.writable);
@@ -185,7 +185,7 @@ int main(void) {
     assert(storage_command("rescan",empty)==202);
     assert(!storage_begin() && storage_write("12",2) && close_stream());
     release(); // loss of power before unlink
-    sd_card_boot();
+    sd_card_boot(PIN_SD_CS);
     assert(access(AUDIO+3,F_OK) && vol.writable);
     test_agent_replies();
     check_network_failure(false);
@@ -200,7 +200,7 @@ int main(void) {
     assert(unlink(OWNER+3)==0);
     FILE *user=fopen(AUDIO+3,"wbx");
     assert(user && fputs("unrelated",user)>0 && fclose(user)==0);
-    sd_card_boot();
+    sd_card_boot(PIN_SD_CS);
     assert(!vol.writable && access(AUDIO+3,F_OK)==0);
     cJSON_Delete(empty);
     puts("Storage: mount, missing, low space, mode, lease, CRC, cancellation, I/O errors, cleanup passed");

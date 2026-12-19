@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import struct
 
-TARGET = Path(__file__).resolve().parents[2] / 'firmware/main/render_sqrt_table.h'
+TARGET = Path(__file__).resolve().parents[2] / 'firmware/components/renderer/render_sqrt_table.h'
 
 def f32(value):
     return struct.unpack('<f', struct.pack('<f', value))[0]

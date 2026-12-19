@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 // After SPI2 and LCD CS are initialized, before the first LCD transaction.
-void sd_card_boot(void);
+void sd_card_boot(int chip_select);
 bool storage_bus_requested(void);
 void sd_card_info(char *out, size_t cap);
 int storage_command(const char *action, const cJSON *args);

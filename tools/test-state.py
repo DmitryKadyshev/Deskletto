@@ -2,17 +2,18 @@
 """Screen-power and talk-turn tables (app_state.c) and Tess's mood machine (mood.c) on the host: every state x event pair."""
 import os
 from pathlib import Path
+from native_sources import INCLUDES, source_path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-board = (ROOT / "firmware/main/board.c").read_text()
+board = (ROOT / "firmware/components/board/board.c").read_text()
 assert "axp_write(0x27, 0x23);" in board, "off state must power on only after a 2 s PWR hold"
 with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     exe = str(Path(tmp) / "state-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined",
-        "-Ifirmware/main", "tests/state_test.c", "firmware/main/app_state.c", "-o", exe,
+        *INCLUDES, "tests/state_test.c", "firmware/components/core/app_state.c", "-o", exe,
     ], cwd=ROOT, check=True)
     subprocess.run([exe], cwd=ROOT, check=True)
     control = (ROOT / "firmware/main/app_control.c").read_text()
@@ -27,22 +28,22 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
 
     for name, anchor, marker in [("mic_delivery", "#define FRAMES ", "DELIVERY"),
                                  ("mic_capture_task", "void mic_capture_task(", "CAPTURE")]:
-        production = (ROOT / f"firmware/main/{name}.c").read_text()
+        production = source_path(f"{name}.c").read_text()
         fixture = (ROOT / f"tests/{name}_test.c").read_text()
         source = Path(tmp) / f"{name}.c"
         body = "#include <stdatomic.h>\n" + production[production.index(anchor):]
         source.write_text(fixture.replace(f"/* PRODUCTION_{marker} */", body))
         binary = Path(tmp) / name
         subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                        "-fsanitize=address,undefined", "-Ifirmware/main", source,
-                        "firmware/main/ima_adpcm.c", "-o", binary], cwd=ROOT, check=True)
+                        "-fsanitize=address,undefined", *INCLUDES, source,
+                        "firmware/components/audio/ima_adpcm.c", "-o", binary], cwd=ROOT, check=True)
         subprocess.run([binary], check=True)
 
     # Tess's mood machine (mood.c): its table, priorities, decay back to CALM, gates, blend
     mood_exe = str(Path(tmp) / "mood-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined",
-        "-Ifirmware/main", "tests/mood_test.c", "firmware/main/mood.c", "-lm", "-o", mood_exe,
+        *INCLUDES, "tests/mood_test.c", "firmware/components/character/mood.c", "-lm", "-o", mood_exe,
     ], cwd=ROOT, check=True)
     subprocess.run([mood_exe], cwd=ROOT, check=True)
 
@@ -63,15 +64,15 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     runtime_c.write_text(fixture)
     runtime_exe = Path(tmp) / "tess-app"
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", str(runtime_c), "-o", str(runtime_exe)],
+                    "-fsanitize=address,undefined", *INCLUDES, str(runtime_c), "-o", str(runtime_exe)],
                    cwd=ROOT, check=True)
     subprocess.run([str(runtime_exe)], cwd=ROOT, check=True)
 
     mailbox_exe = str(Path(tmp) / "mailbox-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-        "-fsanitize=address,undefined", "-Ifirmware/main", "tests/app_mailbox_test.c",
-        "firmware/main/app_mailbox.c", "-o", mailbox_exe,
+        "-fsanitize=address,undefined", *INCLUDES, "tests/app_mailbox_test.c",
+        "firmware/components/core/app_mailbox.c", "-o", mailbox_exe,
     ], cwd=ROOT, check=True)
     subprocess.run([mailbox_exe], cwd=ROOT, check=True)
 
@@ -87,7 +88,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     idle_exe = str(Path(tmp) / "idle-test")
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=c11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-        "-fsanitize=address,undefined", "-Ifirmware/main", str(idle_c), "firmware/main/app_state.c", "-o", idle_exe,
+        "-fsanitize=address,undefined", *INCLUDES, str(idle_c), "firmware/components/core/app_state.c", "-o", idle_exe,
     ], cwd=ROOT, check=True)
     subprocess.run([idle_exe], cwd=ROOT, check=True)
 
@@ -96,7 +97,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     welcome_c.write_text((ROOT / "tests/app_welcome_test.c").read_text().replace("/* PRODUCTION_WELCOME */", welcome))
     welcome_exe = str(Path(tmp) / "welcome-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", str(welcome_c), "-o", welcome_exe], cwd=ROOT, check=True)
+                    "-fsanitize=address,undefined", *INCLUDES, str(welcome_c), "-o", welcome_exe], cwd=ROOT, check=True)
     subprocess.run([welcome_exe], cwd=ROOT, check=True)
 
     app = (ROOT / "firmware/main/app.c").read_text()
@@ -137,8 +138,8 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     post_c.write_text(post_fixture)
     post_exe = str(Path(tmp) / "post-queue-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", "-Itests", "-Itests/settings_stubs", str(post_c),
-                    "firmware/main/app_mailbox.c", "-o", post_exe], cwd=ROOT, check=True)
+                    "-fsanitize=address,undefined", *INCLUDES, "-Itests", "-Itests/settings_stubs", str(post_c),
+                    "firmware/components/core/app_mailbox.c", "-o", post_exe], cwd=ROOT, check=True)
     subprocess.run([post_exe], cwd=ROOT, check=True)
 
     dispatch = events[events.index("// A screen that went dark on its own"):events.index("static bool power_reaction_blocked(")] + dispatch
@@ -146,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     dark_c.write_text((ROOT / "tests/app_dark_input_test.c").read_text().replace("/* PRODUCTION_EVENTS */", event_enum).replace("/* PRODUCTION_DISPATCH */", dispatch).replace("/* PRODUCTION_TOUCH */", events[events.index("static bool is_touch_event("):events.index("static void handle_link_down(")]))
     dark_exe = str(Path(tmp) / "dark-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", str(dark_c), "firmware/main/app_state.c", "-o", dark_exe], cwd=ROOT, check=True)
+                    "-fsanitize=address,undefined", *INCLUDES, str(dark_c), "firmware/components/core/app_state.c", "-o", dark_exe], cwd=ROOT, check=True)
     subprocess.run([dark_exe], cwd=ROOT, check=True)
 
     replies = events[events.index("static void handle_state_event("):events.index("static void handle_speak_end_event(")]
@@ -154,7 +155,7 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
     replies_c.write_text((ROOT / "tests/app_reply_wake_test.c").read_text().replace("/* PRODUCTION_REPLIES */", replies))
     replies_exe = str(Path(tmp) / "replies-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", str(replies_c), "firmware/main/app_state.c", "-o", replies_exe], cwd=ROOT, check=True)
+                    "-fsanitize=address,undefined", *INCLUDES, str(replies_c), "firmware/components/core/app_state.c", "-o", replies_exe], cwd=ROOT, check=True)
     subprocess.run([replies_exe], cwd=ROOT, check=True)
 
     buttons = (ROOT / "firmware/main/input.c").read_text()
@@ -166,5 +167,5 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
                        .replace("/* SIGNAL */", signal).replace("/* RESET_TICK */", reset))
     reset_exe = str(Path(tmp) / "reset-test")
     subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-fsanitize=address,undefined", "-Ifirmware/main", str(reset_c), "firmware/main/owner_pair.c", "-o", reset_exe], cwd=ROOT, check=True)
+                    "-fsanitize=address,undefined", *INCLUDES, str(reset_c), "firmware/components/api/owner_pair.c", "-o", reset_exe], cwd=ROOT, check=True)
     subprocess.run([reset_exe], cwd=ROOT, check=True)

@@ -1,3 +1,4 @@
+#include "voice_local.h"
 #include "phrase_job.h"
 #include "storage_sd.h"
 #include "ui_text.h"

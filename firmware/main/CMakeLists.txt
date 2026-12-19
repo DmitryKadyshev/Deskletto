@@ -11,9 +11,17 @@ endif()
 endif()
 
 idf_component_register(
-    SRCS storage_sd.c agent_io.c device_push.c voice_local.c voice_config.c voice_http.c device_speech.c device_api.c standalone_mcp.c mcp_json.c mcp_rpc.c mcp_tools.c mcp_http.c mascot_api.c frame_diagnostics.c status_json.c app_game_probe.c input_probe.c app_status.c app_nvs.c connection_record.c connection_store.c event_journal.c event_journal_draw.c app_journal.c screen_lab.c screen_lab_draw.c screen_lab_fixture.c screen_lab_events.c app_lab.c lift.c main.c present.c frame_store.c board.c canvas.c render.c render_dots.c render_output.c render_pipeline.c render_raster.c render_scene.c render_text.c face.c face_mascot.c face_mascot_layout.c face_params.c face_card.c face_update.c face_setup.c face_menu.c face_status.c ui_kit.c face_agent.c agent_menu.c agent_protocol.c face_rub.c tess_geometry.c tess_growth.c tess_games.c   tess_gather.c tess_sky.c tess_sky_stream.c tess_sky_compose.c tess_sky_plan.c tess_sky_melody.c tess_sky_touch.c tess_sky_summon.c tess_sky_sound.c tess_sky_draw.c tess_play_shape.c tess_stretch.c tess_temper.c tess_motion.c tess_rub.c rub.c tess_mood.c mood.c tess_feel.c tess_gaze.c tess_play.c tess_touch.c tess_scatter.c tess_fall.c tess_draw.c audio.c audio_board.c audio_output_profile.c audio_levels.c audio_signal.c audio_mic_io.c mic_capture.c mic_capture_task.c mic_delivery.c ima_adpcm.c audio_sfx.c tess_sound.c tess_sound_compose.c tess_sound_body.c tess_sound_sky.c tess_sound_rules.c heap_probe.c link_usb.c tls_mem.c wifi.c setup.c setup_dns.c qr.c font.c font_data.c ui_text.c settings.c input.c input_rub.c viewpoint.c app.c app_protocol.c app_menu.c app_guide.c app_control.c app_events.c app_runtime.c app_state.c app_mailbox.c app_speech.c owner_credentials.c owner_vault.c owner_pair.c phrases.c phrase_job.c
+    SRCS
+        agent_io.c device_push.c voice_local.c voice_settings.c voice_http.c
+        device_speech.c device_api.c standalone_mcp.c mascot_api.c frame_diagnostics.c
+        app_game_probe.c input_probe.c app_status.c app_journal.c screen_lab.c
+        screen_lab_draw.c screen_lab_fixture.c screen_lab_events.c app_lab.c main.c
+        heap_probe.c link_usb.c input.c input_rub.c app.c
+        app_protocol.c app_menu.c app_guide.c app_control.c app_events.c
+        app_runtime.c app_speech.c phrase_job.c
     INCLUDE_DIRS "."
-    PRIV_REQUIRES fatfs esp_driver_sdspi sdmmc esp_partition esp_driver_gpio esp_driver_spi esp_driver_i2c esp_driver_i2s esp_lcd esp_timer esp_pm
+    PRIV_REQUIRES core identity mcp i18n settings renderer ui character board storage display audio network api voice
+                  esp_partition esp_driver_gpio esp_timer esp_pm
                   nvs_flash esp_wifi esp_netif esp_event esp_driver_usb_serial_jtag app_update
                   esp_http_server esp_http_client json mbedtls lwip esp_system
 )
@@ -22,7 +30,6 @@ target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.html" TEXT RENAME_
 target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.js" TEXT RENAME_TO "dashboard.js")
 target_add_binary_data(${COMPONENT_LIB} "${web_dir}/dashboard.css" TEXT RENAME_TO "dashboard.css")
 target_add_binary_data(${COMPONENT_LIB} "${web_dir}/phrases.js" TEXT RENAME_TO "phrases.js")
-target_sources(${COMPONENT_LIB} PRIVATE muse_store.c setup_json.c setup_request.c)
 # Bound nesting on the actual ESP-IDF parser used by HTTP and MCP.
 idf_component_get_property(json_lib json COMPONENT_LIB)
 target_compile_definitions(${json_lib} PRIVATE CJSON_NESTING_LIMIT=16)
@@ -35,35 +42,11 @@ set_property(SOURCE "${lwip_dir}/lwip/src/core/tcp_out.c" TARGET_DIRECTORY ${lwi
 target_include_directories(${lwip_lib} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(${lwip_lib} PRIVATE ESP_IDF_LWIP_HOOK_FILENAME="lwip_hooks.h")
 
-# Keep readable sources; store only gzip bytes and serve them directly to browsers.
-idf_build_get_property(python PYTHON)
-foreach(asset portal.html portal.css portal_tess.js)
-    set(packed "${CMAKE_CURRENT_BINARY_DIR}/${asset}.gz")
-    add_custom_command(OUTPUT "${packed}"
-        COMMAND "${python}" "${PROJECT_DIR}/../tools/assets/compress-web.py"
-                "${web_dir}/${asset}" "${packed}"
-        DEPENDS "${web_dir}/${asset}" "${PROJECT_DIR}/../tools/assets/compress-web.py"
-        VERBATIM)
-    target_add_binary_data(${COMPONENT_LIB} "${packed}" BINARY RENAME_TO "${asset}")
-endforeach()
-# qrcodegen.h (portable encoder) sits in the component root, not its include dir.
-target_include_directories(${COMPONENT_LIB} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../managed_components/espressif__qrcode)
-# Keep the measured rendering optimization; compile the SDK for size.
 target_compile_options(${COMPONENT_LIB} PRIVATE -O2 -Wno-format-truncation -Wno-stringop-truncation)
-# Tess's point loops dominate interactive frames on the software-float C6.
-# Let the compiler inline/unroll them without fast-math or changed arithmetic.
-if(KUBIK_CHARACTER STREQUAL "TESS")
-    set_source_files_properties(tess_geometry.c tess_play_shape.c tess_draw.c render_dots.c
-        tess_sky_stream.c tess_sky_compose.c tess_sky_draw.c
-        PROPERTIES COMPILE_OPTIONS "-O3")
-endif()
-# Configuration and diagnostic handlers are cold paths; preserve flash headroom.
-set_source_files_properties(connection_store.c connection_record.c
-    app_nvs.c wifi.c setup.c setup_request.c app_control.c app_state.c app_events.c app_runtime.c
-    muse_store.c setup_json.c
-    status_json.c frame_diagnostics.c app_speech.c link_usb.c app_lab.c
-    agent_menu.c agent_protocol.c settings.c screen_lab_fixture.c screen_lab_events.c screen_lab.c
-    app_protocol.c app_menu.c app_guide.c app_status.c
+set_source_files_properties(
+        app_control.c app_events.c app_runtime.c frame_diagnostics.c app_speech.c
+        link_usb.c app_lab.c screen_lab_fixture.c screen_lab_events.c screen_lab.c
+        app_protocol.c app_menu.c app_guide.c app_status.c
     PROPERTIES COMPILE_OPTIONS "-Os")
 
 # Debug builds only: heap checkpoints with the lowest point between them (heap_probe.c).

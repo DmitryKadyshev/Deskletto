@@ -59,7 +59,7 @@ static void replacement_test(void) {
         rename_fail=fault<=2 ? fault : 0;
         assert(!phrase_end(&f,written) && !busy);
         bad_write=bad_read=close_fail=false;
-        sd_card_boot();
+        sd_card_boot(PIN_SD_CS);
         assert(phrase_open(&f)==2);
         phrase_close();
         assert(!phrase_begin(&f) && storage_write("12",2) && phrase_end(&f,true));

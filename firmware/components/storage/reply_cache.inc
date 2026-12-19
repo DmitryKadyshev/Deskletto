@@ -143,7 +143,7 @@ static unsigned eviction_slot(uint32_t now,bool need_space) {
 
 // Called after successful playback, while storage_begin still owns AUDIO.
 void reply_save(const uint8_t *key) {
-    if (!keep_replies || voice_cancelled() || !close_stream() || !reply_directory(true)) return;
+    if (!keep_replies || !close_stream() || !reply_directory(true)) return;
     reply_meta_t meta={.length=size,.crc=checksum,.used=reply_time()};
     memcpy(meta.key,key,32);
     bool low=vol.available<2*STORAGE_AUDIO_MAX+1024*1024;

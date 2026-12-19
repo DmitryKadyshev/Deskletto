@@ -1,6 +1,6 @@
 #pragma once
 #include "phrases.h"
-#include "voice_local.h"
+#include "voice_config.h"
 
 typedef struct {
     char path[32];

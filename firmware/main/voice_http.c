@@ -312,7 +312,7 @@ const char *voice_request(const char *text,char *out,size_t cap,voice_diag_t *di
     const char *error=transfer(text,out,cap);
     if (stats->sd) {
         if (!error && !play_local()) error="playback_error";
-        if (cache && !error) reply_save(key);
+        if (cache && !error && !voice_cancelled()) reply_save(key);
         if (!storage_finish() && !error) {
             stats->stage="sd_cleanup";
             error="storage_error";

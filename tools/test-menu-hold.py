@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Actual menu hold gesture: one event, no activation on a drag/home, no release tap."""
 from pathlib import Path
+from native_sources import INCLUDES
 import subprocess
 import tempfile
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,6 +58,6 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory(prefix='kubik-menu-hold-') as directory:
     p=Path(directory); (p/'test.c').write_text(mock+source+test)
-    subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Ifirmware/main','-fsanitize=address,undefined',str(p/'test.c'),'-lm','-o',str(p/'test')],check=True)
+    subprocess.run(['cc','-std=c11','-Wall','-Wextra',*INCLUDES,'-fsanitize=address,undefined',str(p/'test.c'),'-lm','-o',str(p/'test')],check=True)
     subprocess.run([str(p/'test')],check=True)
 print('menu hold: threshold, single event, drag/home rejection and tap contrast passed')

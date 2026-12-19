@@ -223,7 +223,12 @@ def check_freshness():
         ROOT / 'firmware/main/voice_capture.inc',
         ROOT / 'firmware/main/main.c',
         ROOT / 'firmware/main/standalone_mcp.c',
-        ROOT / 'firmware/main/mcp_rpc.c',
+        ROOT / 'firmware/components/mcp/mcp_rpc.c',
+        ROOT / 'firmware/components/mcp/CMakeLists.txt',
+        ROOT / 'firmware/components/board/board.c',
+        ROOT / 'firmware/components/character/face_mascot.c',
+        ROOT / 'firmware/components/storage/phrase_store.inc',
+        ROOT / 'web/dashboard.js',
         ROOT / 'firmware/main/link_usb.c',
     )
     removed = {'link.c', 'link_ws.c', 'link_tls.c', 'link_pin.c', 'link_discover.c', 'muse_backend.c'}
@@ -282,7 +287,7 @@ def check_web_assets():
     image = (BUILD / 'kubik.bin').read_bytes()
     for name in ('portal.html', 'portal.css', 'portal_tess.js'):
         source = (ROOT / 'web' / name).read_bytes()
-        packed = (BUILD / 'esp-idf/main' / (name + '.gz')).read_bytes()
+        packed = (BUILD / 'esp-idf/network' / (name + '.gz')).read_bytes()
         assert gzip.decompress(packed) == source
         assert packed == compress(source) and packed[4:8] == bytes(4)
         assert image.count(packed) == 1 and source not in image

@@ -1,4 +1,4 @@
-#include "voice_local.h"
+#include "voice_config.h"
 #include "app_nvs.h"
 #include "nvs.h"
 #include <stdlib.h>
@@ -97,15 +97,13 @@ static bool parse_config(const cJSON *j,voice_config_t *v) {
         field(j,"voice",v->voice,sizeof v->voice) && valid(v);
 }
 
-bool voice_save(const cJSON *args) {
-    if (!voice_claim_config()) return false;
+bool voice_config_store(const cJSON *args) {
     voice_config_t *next = malloc(sizeof *next);
-    if (!next) { voice_release_config(); return false; }
+    if (!next) return false;
     *next = config;
     bool ok = parse_config(args,next) && storage(next,true);
     if (ok) config = *next;
     free(next);
-    voice_release_config();
     return ok;
 }
 

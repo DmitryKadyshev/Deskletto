@@ -187,7 +187,7 @@ static void display_init(void) {
         .post_cb = lcd_trans_done,
     };
     ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &dev, &s_lcd));
-    sd_card_boot(); // Enter SPI mode before the panel starts driving the shared pins.
+    sd_card_boot(PIN_SD_CS); // Enter SPI mode before the panel starts driving the shared pins.
     display_panel_init();
 }
 
