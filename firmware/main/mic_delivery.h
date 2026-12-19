@@ -1,12 +1,13 @@
 #pragma once
 
-#include "mic_capture_task.h"
+#include <stdbool.h>
+#include <stdint.h>
 
-// Active recording only: 640 ms Live / 1200 ms one-shot queue separates DMA from TLS/VAD.
+// Active recording only: 1200 ms queue separates DMA from the recording worker.
 // NULL frame reports overflow once; callers must abort that turn, not accept gaps.
-typedef void (*mic_delivery_frame_fn)(void *context, const int16_t *pcm, const uint8_t *ima, uint32_t epoch);
+typedef void (*mic_delivery_frame_fn)(void *context, const int16_t *pcm, uint32_t epoch);
 
-bool mic_delivery_start(mic_delivery_frame_fn deliver, void *context, bool duplex);
-void mic_delivery_push(const int16_t *frame, uint32_t epoch, const uint8_t *reference);
+bool mic_delivery_start(mic_delivery_frame_fn deliver, void *context);
+void mic_delivery_push(const int16_t *frame, uint32_t epoch);
 // Capture must be stopped first. Drains accepted frames and joins before returning.
 void mic_delivery_stop(void);

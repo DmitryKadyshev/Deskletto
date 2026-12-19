@@ -327,7 +327,8 @@ def check_voice_workspace(symbols):
         assert not any(lib in entry['file'] for lib in ('esp-tflite-micro', 'espressif__esp-sr/'))
     assert {'voice_key', 'voice_recording', 'voice_busy', 'voice_tick', 'audio_mic_gate'} <= symbols
     obsolete = {'kubik_wake_fft_alloc', 'app_wake_init', 'app_wake_listening', 'assets_init',
-                'vad_create_with_param', 'app_voice_start_capture', 'assets_data'}
+                'vad_create_with_param', 'app_voice_start_capture', 'assets_data',
+                'audio_mic_set_duplex', 's_live_blocks', 'audio_mic_start_epoch'}
     assert not obsolete & symbols, obsolete & symbols
 
 

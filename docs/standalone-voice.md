@@ -33,6 +33,8 @@ An enabled provider failure remains an error. Direct audio packets are independe
 - **Test STT** subscribes to voice events and wakes the screen. Hold KEY to
   capture and release to submit. A short press latches capture until another
   press or a tap. Only latched capture stops after speech followed by 0.8 seconds of quiet.
+  Capture uses MIC1 only. A 30-frame queue buffers up to 1.2 seconds between
+  capture and the recording worker. An overflow fails the recording.
   Hold KEY to dictate through pauses. Check diag.capture_ms, capture_end and storage in kubik_voice_status.
   The limit is 60 seconds with writable SD storage or 8 seconds in RAM. The last
   successful transcript appears on the screen and is readable by authorized

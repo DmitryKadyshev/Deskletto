@@ -25,6 +25,19 @@ with tempfile.TemporaryDirectory(prefix="kubik-state-") as tmp:
                     "-fsanitize=address,undefined", source, "-o", binary], cwd=ROOT, check=True)
     subprocess.run([binary], check=True)
 
+    for name, anchor, marker in [("mic_delivery", "#define FRAMES ", "DELIVERY"),
+                                 ("mic_capture_task", "void mic_capture_task(", "CAPTURE")]:
+        production = (ROOT / f"firmware/main/{name}.c").read_text()
+        fixture = (ROOT / f"firmware/sim/{name}_test.c").read_text()
+        source = Path(tmp) / f"{name}.c"
+        body = "#include <stdatomic.h>\n" + production[production.index(anchor):]
+        source.write_text(fixture.replace(f"/* PRODUCTION_{marker} */", body))
+        binary = Path(tmp) / name
+        subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
+                        "-fsanitize=address,undefined", "-Ifirmware/main", source,
+                        "firmware/main/ima_adpcm.c", "-o", binary], cwd=ROOT, check=True)
+        subprocess.run([binary], check=True)
+
     # Tess's mood machine (mood.c): its table, priorities, decay back to CALM, gates, blend
     mood_exe = str(Path(tmp) / "mood-test")
     subprocess.run([

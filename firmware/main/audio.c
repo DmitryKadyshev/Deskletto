@@ -33,7 +33,6 @@ _Static_assert(RING_BYTES == 900 * RING_BYTES_PER_MS, "the ring holds 900 ms of 
 #define MIC_SLOTS 4
 #define MIC1_SLOT 0
 #define MIC_CHUNK 240  // frames per read (10 ms); MIC_FRAME_SAMPLES is a whole number of them
-static bool s_duplex;
 static esp_codec_dev_handle_t s_out;
 #include "audio_ring.h"
 static audio_output_tail_t s_output_tail;
@@ -234,8 +233,7 @@ static bool decode_speech_frame(size_t available, int16_t *samples, int32_t *mix
 }
 static bool prebuffer_ready(size_t available) {
     if (available >= s_prebuf_bytes || s_ended) return true;
-    // A short Live answer may never fill the buffer; do not wait for a provider
-    // end marker (the continuous SDK supplies only a later quiet boundary).
+    // Direct audio can be shorter than the prebuffer. Bound the initial wait.
     return !s_http_speech && !s_played_bytes && available && esp_timer_get_time() >= s_start_deadline_us;
 }
 static void prebuffer_resume(size_t available) {
@@ -363,8 +361,8 @@ static void finish_capture_gate(bool open) {
         portEXIT_CRITICAL(&s_audio_mux);
     }
 }
-static void deliver_queued(void *context, const int16_t *frame, const uint8_t *ima, uint32_t epoch);
-static bool capture_gate(bool open, mic_frame_fn fn, const uint32_t *expected) {
+static void deliver_queued(void *context, const int16_t *frame, uint32_t epoch);
+bool audio_mic_gate(bool open, mic_frame_fn fn) {
     if (open) audio_sfx_quiet();
     if (!open) {
         portENTER_CRITICAL(&s_audio_mux);
@@ -376,18 +374,10 @@ static bool capture_gate(bool open, mic_frame_fn fn, const uint32_t *expected) {
         mic_delivery_stop();
     }
     xSemaphoreTake(s_mic_read_lock, portMAX_DELAY);
-    portENTER_CRITICAL(&s_audio_mux);
-    if (expected && *expected != s_capture_epoch) {
-        portEXIT_CRITICAL(&s_audio_mux); xSemaphoreGive(s_mic_read_lock); return false;
-    }
-    portEXIT_CRITICAL(&s_audio_mux);
-    if (open && !mic_delivery_start(deliver_queued, NULL, s_duplex)) {
+    if (open && !mic_delivery_start(deliver_queued, NULL)) {
         xSemaphoreGive(s_mic_read_lock); return false;
     }
     portENTER_CRITICAL(&s_audio_mux);
-    if (expected && *expected != s_capture_epoch) {
-        portEXIT_CRITICAL(&s_audio_mux); xSemaphoreGive(s_mic_read_lock); mic_delivery_stop(); return false;
-    }
     ++s_capture_epoch;
     if (open) s_mic_fn = fn;
     s_gate = open;
@@ -397,30 +387,14 @@ static bool capture_gate(bool open, mic_frame_fn fn, const uint32_t *expected) {
     finish_capture_gate(open);
     return capture_done(open);
 }
-// RX handlers hold the route lock: invalidate capture without waiting for a
-// callback that may be sending. The app subsequently drains it before freeing VAD.
-void audio_mic_request_stop(void) {
-    audio_mic_request_stop_epoch(0);
-}
-bool audio_mic_request_stop_epoch(uint32_t epoch) {
-    portENTER_CRITICAL(&s_audio_mux);
-    if (epoch && epoch != s_capture_epoch) { portEXIT_CRITICAL(&s_audio_mux); return false; }
-    s_gate = false; s_mic_closing = true; ++s_capture_epoch; s_mic_level = 0;
-    portEXIT_CRITICAL(&s_audio_mux);
-    if (s_mic_task) xTaskNotifyGive(s_mic_task);
-    return true;
-}
-bool audio_mic_start_epoch(mic_frame_fn fn, uint32_t epoch) { return capture_gate(true, fn, &epoch); }
-void audio_mic_set_duplex(bool enabled) { s_duplex = enabled; }
-bool audio_mic_gate(bool open, mic_frame_fn fn) { return capture_gate(open, fn, NULL); }
-uint32_t audio_capture_epoch(void) {
+static uint32_t audio_capture_epoch(void) {
     portENTER_CRITICAL(&s_audio_mux); uint32_t epoch = s_capture_epoch; portEXIT_CRITICAL(&s_audio_mux); return epoch;
 }
 bool audio_mic_is_open(void) { return s_gate && !s_mic_closing; }
 static void prepare_voice(int16_t *buf, int32_t *dc) {
     mic_capture_center(buf, MIC_FRAME_SAMPLES, dc);
     s_mic_level = audio_signal_level(buf, MIC_FRAME_SAMPLES, -52.f, 38.f);
-    if (!s_duplex && audio_self_audible()) memset(buf, 0, MIC_FRAME_SAMPLES * sizeof buf[0]);
+    if (audio_self_audible()) memset(buf, 0, MIC_FRAME_SAMPLES * sizeof buf[0]);
 }
 static bool task_requested(void *context) { (void)context; return capture_requested(); }
 static bool task_sync(void *context, bool requested) { (void)context; return sync_capture(requested); }
@@ -437,24 +411,23 @@ static bool task_read(void *context, bool permitted, void *buffer, size_t bytes,
     xSemaphoreGive(s_mic_read_lock);
     return ok;
 }
-static void deliver_queued(void *context, const int16_t *frame, const uint8_t *ima, uint32_t epoch) {
+static void deliver_queued(void *context, const int16_t *frame, uint32_t epoch) {
     (void)context;
-    if (epoch == audio_capture_epoch() && s_mic_fn) s_mic_fn(frame, frame || ima ? MIC_FRAME_SAMPLES : 0, ima);
+    if (epoch == audio_capture_epoch() && s_mic_fn) s_mic_fn(frame, frame ? MIC_FRAME_SAMPLES : 0);
 }
-static void task_deliver(void *context, int16_t *frame, const uint8_t *reference, int32_t *dc, uint32_t epoch) {
+static void task_deliver(void *context, int16_t *frame, int32_t *dc, uint32_t epoch) {
     (void)context;
     xSemaphoreTake(s_mic_read_lock, portMAX_DELAY);
     if (epoch == audio_capture_epoch()) {
         if (frame) prepare_voice(frame, dc);
-        mic_delivery_push(frame, epoch, reference);
+        mic_delivery_push(frame, epoch);
     }
     xSemaphoreGive(s_mic_read_lock);
 }
-static bool task_duplex(void *context) { (void)context; return s_duplex; }
 static uint32_t task_epoch(void *context) { (void)context; return audio_capture_epoch(); }
 static const mic_task_config_t s_mic_task_config = {
     .context = &s_capture, .requested = task_requested, .sync = task_sync, .read = task_read,
-    .deliver = task_deliver, .epoch = task_epoch, .duplex = task_duplex, .slots = MIC_SLOTS, .chunk_samples = MIC_CHUNK,
+    .deliver = task_deliver, .epoch = task_epoch, .slots = MIC_SLOTS, .chunk_samples = MIC_CHUNK,
     .frame_samples = MIC_FRAME_SAMPLES, .voice_slot = MIC1_SLOT, .timeout_ms = 20,
 };
 void audio_set_mascot_mute(bool enabled) {

@@ -11,7 +11,6 @@ static void ring_free_locked(void) {
 static bool ring_acquire_locked(void) {
     if (s_ring_cap) return true;
     // CPU-only ADPCM belongs in LP SRAM; leave ordinary DMA-capable SRAM for Wi-Fi.
-    // Six 1200-byte LP blocks fit beside Live's 3072-byte sender stack.
     for (int i = 0; i < RING_BLOCKS; i++) {
         unsigned caps = i < 6 ? MALLOC_CAP_RTCRAM | MALLOC_CAP_8BIT : MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
         s_ring[i] = heap_caps_malloc(RING_BLOCK_BYTES, caps);

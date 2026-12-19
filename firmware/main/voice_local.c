@@ -181,8 +181,7 @@ static void check_capture_end(int energy) {
     if (capture_end) complete=true;
 }
 
-static void record(const int16_t *pcm,int n,const uint8_t *ima) {
-    (void)ima;
+static void record(const int16_t *pcm,int n) {
     if (complete) return;
     if (!pcm || n!=960) { failed=true; complete=true; return; }
     uint8_t *target=next_frame();

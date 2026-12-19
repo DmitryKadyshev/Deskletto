@@ -37,7 +37,7 @@ static bool task_fail;
 static const char *worker_error,*last_event;
 #define xTaskCreate(fn,...) (task_fail ? 0 : (task=(fn), pdPASS))
 #define vTaskDelete(p) ((void)0)
-static bool audio_mic_gate(bool on,void (*fn)(const int16_t *,int,const uint8_t *)) { (void)on; (void)fn; return true; }
+static bool audio_mic_gate(bool on,void (*fn)(const int16_t *,int)) { (void)on; (void)fn; return true; }
 enum { pdPASS=1, PWR_DARK_MANUAL=2, LATCH_MS=500 };
 static void (*task)(void *);
 static int64_t clock_ms,s_last_activity;
@@ -167,7 +167,7 @@ static void voice_lifetime(void) {
     assert(!task && !voice_busy() && done==1 && !strcmp(phase,"queue_lost"));
     assert(voice_key(true));
     int16_t pcm[960]={0};
-    for (int i=0;i<3;i++) record(pcm,960,NULL);
+    for (int i=0;i<3;i++) record(pcm,960);
     assert(voice_finish());
     clock_ms+=76000;
     voice_tick();
@@ -365,7 +365,7 @@ static void ram_limit(void) {
     cfg.stt_off=false;
     int16_t silence[960]={0};
     assert(voice_key(true) && voice_recording());
-    for (int i=0;i<200;i++) record(silence,960,NULL);
+    for (int i=0;i<200;i++) record(silence,960);
     assert(complete && frames==200 && !capture_queue);
     assert(voice_cancel_request());
     capture_tick();
@@ -376,14 +376,14 @@ static void card_recovery(void) {
     int16_t silence[960]={0};
     card_enabled=true;
     assert(voice_key(true) && voice_recording());
-    for (int i=0;i<=CAPTURE_QUEUE;i++) record(silence,960,NULL);
+    for (int i=0;i<=CAPTURE_QUEUE;i++) record(silence,960);
     capture_tick();
     assert(!voice_busy() && !capture_queue && !strcmp(phase,"capture_error"));
     assert(voice_key(true) && voice_key(false));
     int16_t pcm[960]={0};
     for (int i=0;i<960;i++) pcm[i]=800;
-    for (int i=0;i<4;i++) { record(pcm,960,NULL); capture_tick(); }
-    for (int i=0;i<20;i++) { record(silence,960,NULL); capture_tick(); }
+    for (int i=0;i<4;i++) { record(pcm,960); capture_tick(); }
+    for (int i=0;i<20;i++) { record(silence,960); capture_tick(); }
     assert(voice_transcribing() && !strcmp(capture_end,"silence"));
     complete_task();
 }
@@ -395,7 +395,7 @@ static void card_limit(void) {
     for (int i=0;i<1500;i++) {
         assert(!complete);
         clock_ms+=40;
-        record(i<4 ? pcm : silence,960,NULL);
+        record(i<4 ? pcm : silence,960);
         voice_tick();
     }
     assert(voice_transcribing() && frames==1500);

@@ -51,8 +51,8 @@ typedef enum {
     SFX_COUNT
 } sfx_t;
 
-// Active capture supplies its original IMA bytes.
-typedef void (*mic_frame_fn)(const int16_t *pcm, int samples, const uint8_t *ima);
+// One 40 ms frame at a time. NULL signals a failed recording.
+typedef void (*mic_frame_fn)(const int16_t *pcm, int samples);
 
 void audio_init(int volume);
 void audio_tess_gesture(float x, float y);
@@ -67,13 +67,7 @@ void audio_set_ui_volume(int pct); // interface and character sounds
 
 // One capture task for KEY recording.
 bool audio_mic_gate(bool open, mic_frame_fn fn);
-// Select only while capture is closed. Live packs the synchronous speaker reference for host AEC.
-void audio_mic_set_duplex(bool enabled);
-bool audio_mic_start_epoch(mic_frame_fn fn, uint32_t epoch);
-void audio_mic_request_stop(void); // nonblocking invalidation; gate(false) drains later
-bool audio_mic_request_stop_epoch(uint32_t epoch); // cannot stop a newer capture
 bool audio_mic_is_open(void);
-uint32_t audio_capture_epoch(void);
 float audio_mic_level(void);
 typedef struct {
     bool open;         // PTT requested and not closing
