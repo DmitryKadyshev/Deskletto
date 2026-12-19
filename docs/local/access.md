@@ -1,8 +1,9 @@
 # Карта доступа веб-интерфейса · W7
 
 Зафиксированы имена новых маршрутов и правила доступов для W1–W7.
-Источник текущего поведения: `firmware/main/standalone_mcp.c`,
-`device_push.c`, `device_api.c`, `dashboard.html`, тест `firmware/sim/mcp_http_test.c`.
+Поведение задают `firmware/main/standalone_mcp.c`, `device_push.c`,
+`device_api.c`, компоненты `api` и `mcp`, а также `web/dashboard.html`.
+Проверки доступа находятся в `tests/mcp_http_test.c`.
 Сценарии первого входа — [MCP-30](../scenarios/standalone-owner.md).
 
 ## Термины

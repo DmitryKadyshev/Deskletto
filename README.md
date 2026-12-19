@@ -23,6 +23,12 @@
 [Контракт MCP, REST и SSE](docs/standalone-mcp.md) · [Агент](docs/tess-agent.md)
 · [Голос](docs/standalone-voice.md) · [microSD](docs/standalone-storage.md)
 · [Сценарии](docs/scenarios/README.md)
+· [Архитектура](docs/architecture/README.md)
+
+В Settings → Display можно выбрать English или Русский для локализованных
+подсказок, статусов и стандартных реплик. Язык распознавания и голос
+настраиваются отдельно в Voice. Страница настроек остаётся на английском.
+Для отображения встроенного лица карта памяти не нужна.
 
 ## Сборка и тестирование в Linux или WSL2
 
