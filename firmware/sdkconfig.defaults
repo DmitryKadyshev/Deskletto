@@ -1,0 +1,104 @@
+CONFIG_IDF_TARGET="esp32c6"
+# CONFIG_BT_ENABLED is not set
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# CONFIG_COMPILER_OPTIMIZATION_PERF is not set
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
+# Allow the crystal-clock floor (40 MHz) while dark; the display holds 160 MHz while awake.
+CONFIG_PM_ENABLE=y
+# Light sleep needs tickless idle. main.c holds a no-light-sleep lock except while dark and idle on battery with Wi-Fi radio off.
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+
+# Setup runs over Kubik's own Wi-Fi network and a web page: no Bluetooth.
+CONFIG_CJSON_NESTING_LIMIT=16
+CONFIG_MBEDTLS_ECP_DP_CURVE25519_ENABLED=y
+# Setup page server: a few phones at most.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_LWIP_DHCPS_MAX_STATION_NUM=4
+
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+# A failed assert() is a reboot either way; its file names and expressions (about 67 KB of flash, and ~8 KB of IRAM/data) are not needed.
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
+
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+# Bound burst allocations while TLS, the screen and audio share internal RAM.
+# Copy to lwIP frees the driver RX frame before socket reads, preserving ACK
+# headroom without retaining a second eight-frame driver queue during Live.
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=4
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=4
+# Duplex speech is only ~36 KB/s. Avoid aggregate/reorder bursts against the
+# four-frame C6 driver pools; each small voice/ACK frame is handled independently.
+# CONFIG_ESP_WIFI_AMPDU_RX_ENABLED is not set
+# CONFIG_ESP_WIFI_AMPDU_TX_ENABLED is not set
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+# Continuous Live sends 968-byte mic/reference frames; keep TX scratch at 1 KB.
+# esp_tls_mbedtls_write fragments larger control messages; RX stays at 16 KB.
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=1024
+# Prefer the SDK's ChaCha20-Poly1305 suites on this single-core chip.
+# Keep hardware AES for peers selecting AES; reserve DMA headroom for Wi-Fi.
+CONFIG_MBEDTLS_HARDWARE_AES=y
+CONFIG_MBEDTLS_CHACHA20_C=y
+CONFIG_MBEDTLS_POLY1305_C=y
+CONFIG_MBEDTLS_CHACHAPOLY_C=y
+CONFIG_MBEDTLS_SSL_KEEP_PEER_CERTIFICATE=n
+
+CONFIG_MBEDTLS_CUSTOM_MEM_ALLOC=y
+
+# Keep Wi-Fi throughput code in flash; preserve sleep-specific IRAM placement.
+# Real-device WSS speech and 24 fps are checked before accepting this RAM saving.
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_EXTRA_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_LWIP_LOCAL_HOSTNAME="kubik"
+
+# The panel is fed one window per changed band: queueing its transactions must not wait on the flash
+# cache, which the sprite frames stream through.
+CONFIG_SPI_MASTER_IN_IRAM=y
+
+# Four MSS permit three out-of-order packets to trigger fast retransmission.
+# The former two-MSS window forced measured losses to wait for the TCP retry timer.
+# Audio credit remains 800 ms and the ring 900 ms; copied RX pbufs stay bounded.
+CONFIG_LWIP_TCP_WND_DEFAULT=5760
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=12
+# Report out-of-order ranges so Linux can recover losses without a full RTO.
+CONFIG_LWIP_TCP_SACK_OUT=y
+# Release scarce driver RX buffers before a serialized TLS send can wait for
+# ACKs. TCP keeps its own bounded pbufs instead of holding Wi-Fi buffers hostage.
+CONFIG_LWIP_L2_TO_L3_COPY=y
+
+# Kubik is only ever a TLS client (wss:// to a public server, or the plugin's own self-signed listener with ECDHE-ECDSA):
+# no server code, renegotiation, static-RSA or static-ECDH key exchange, CMAC/PKCS7/CRL/CSR/PEM writing or error strings;
+# nor WPA2-Enterprise (the setup page only takes a password). About 12 KB of flash.
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+CONFIG_MBEDTLS_SSL_RENEGOTIATION=n
+CONFIG_MBEDTLS_ERROR_STRINGS=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_RSA=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDH_ECDSA=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDH_RSA=n
+CONFIG_MBEDTLS_PKCS7_C=n
+CONFIG_MBEDTLS_CMAC_C=n
+CONFIG_MBEDTLS_X509_CRL_PARSE_C=n
+CONFIG_MBEDTLS_X509_CSR_PARSE_C=n
+CONFIG_MBEDTLS_PEM_WRITE_C=n
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
+
+CONFIG_SPI_FLASH_AUTO_SUSPEND=y
+
+# Six MSS cap the TCP send buffer.
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=8640
+
+# Project lwIP hook sizes NODELAY records without full-MSS padding.
+CONFIG_LWIP_TCP_OVERSIZE_MSS=y
+
+# The only FAT volume is a microSD with 512-byte logical sectors.
+CONFIG_FATFS_SECTOR_512=y
+# ESP-IDF 5.5 derives FF_MAX_SS from the larger of SD and WL sector sizes.
+CONFIG_WL_SECTOR_SIZE_512=y
+CONFIG_FATFS_PER_FILE_CACHE=n

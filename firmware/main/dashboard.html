@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tess · Device settings</title>
+<link rel="stylesheet" href="/dashboard.css">
+<body><svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ace4dc"/><stop offset="1" stop-color="#fff5c9"/></linearGradient>
+<linearGradient id="shell" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".76" stop-color="#f2f5ee"/><stop offset="1" stop-color="#b6d4cc"/></linearGradient>
+<linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#28474b"/><stop offset="1" stop-color="#0b2228"/></linearGradient>
+<symbol id="land" viewBox="0 0 480 280">
+<path fill="url(#sky)" d="M0 0h480v280H0z"/>
+<circle cx="360" cy="94" r="52" fill="#fff3b4"/>
+<path fill="#fff" opacity=".8" d="M53 88q0-12 17-11c3-24 38-25 43-6q24-6 28 17zm284 43q3-13 20-10c7-23 42-19 45 0q20-6 23 10z"/>
+<path fill="#81cabe" d="M0 164Q65 147 125 181T300 183Q405 140 480 171V280H0"/>
+<path fill="#4fac9d" d="M0 177Q84 164 194 213T480 179V280H0"/>
+<path fill="#278977" d="M0 251Q190 224 327 210T480 217V280H0"/>
+<path fill="#126c60" d="M0 222Q200 201 480 269V280H0"/>
+<g fill="#09564b"><path d="M433 255Q350 146 417 212Q401 85 441 210Q483 144 452 242L480 218V280Z"/><path d="M28 257Q-9 183 32 222Q46 149 53 226Q112 176 69 254Z"/></g>
+<g fill="#fbe8a1"><circle cx="77" cy="238" r="4"/><circle cx="92" cy="246" r="3"/><circle cx="394" cy="224" r="4"/></g>
+<ellipse cx="232" cy="242" rx="97" ry="10" fill="#0b514d" opacity=".44"/>
+<g transform="rotate(-7 232 150)">
+<rect x="151" y="58" width="172" height="174" rx="51" fill="#87b5ae"/>
+<rect x="141" y="54" width="174" height="174" rx="50" fill="url(#shell)"/>
+<rect x="151" y="64" width="154" height="151" rx="42" fill="url(#glass)"/>
+<path d="M166 104Q171 77 200 77" stroke="white" opacity=".25" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g fill="#8df5d8"><rect x="186" y="116" width="17" height="38" rx="9"/><rect x="252" y="116" width="17" height="38" rx="9"/></g>
+<path d="M215 163q12 16 25 0" fill="none" stroke="#8df5d8" stroke-linecap="round" stroke-width="6"/>
+<g fill="#ffa793"><ellipse cx="184" cy="163" rx="10" ry="4"/><ellipse cx="271" cy="163" rx="10" ry="4"/></g></g>
+<path fill="#fffef0" d="M129 37q1 18 17 20-16 3-17 20-3-17-18-20 15-2 18-20m209 104q2 15 14 17-13 2-14 16-2-14-14-16 12-2 14-17M310 22q2 10 10 12-9 1-10 11-2-10-10-11 8-2 10-12"/>
+</symbol></defs></svg>
+<main><div class="top"><div class="brand"><i></i>Kubik</div><span id="state">Locked</span><button class="secondary" id="lock" hidden>Log out</button></div>
+<div class="welcome"><svg aria-hidden="true" viewBox="0 0 480 280" preserveAspectRatio="xMidYMid slice"><use href="#land"/></svg></div>
+<form id="login"><h1>Sign in to Tess</h1>
+<label for="username">Login</label><input id="username" required value="admin" autocomplete="username" autocapitalize="none">
+<label for="password">Password</label><input id="password" type="password" required autocomplete="current-password" maxlength="128">
+<button aria-live="polite">Sign in</button>
+<p>First time here? Sign in with <b>admin</b> for both fields. Confirm the code on Tess, then choose a password.</p>
+<details><summary>Forgot your password?</summary>Factory reset erases networks, credentials and settings. On the idle home screen hold BOOT, add KEY within 0.8 seconds and hold both for over 5 seconds. Release both, then hold KEY for 2 seconds to confirm or press BOOT to cancel.</details>
+<small>Use a trusted local network. HTTP is unencrypted.</small></form>
+<section id="pairing" hidden><b>Check this code on Tess</b>
+<h2 id="digits"></h2><p>If both codes match, release the buttons and hold KEY for one second. Press BOOT to cancel.</p>
+<small id="countdown"></small></section>
+<form id="setup" hidden><h2>Create a password</h2>
+<p>Use 8–128 UTF-8 bytes. Keep this password private.</p>
+<label for="newPass">New password</label><input id="newPass" type="password" autocomplete="new-password" required maxlength="128">
+<label for="repeatPass">Repeat password</label><input id="repeatPass" type="password" autocomplete="new-password" required maxlength="128">
+<button>Save and sign in</button></form>
+<div id="controls" hidden><nav aria-label="Settings">
+<button type="button" aria-controls="home" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H3z M9 20v-7h6v7"/></svg>Device</button>
+<button type="button" aria-controls="speech" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Voice</button>
+<button type="button" aria-controls="media" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l6-6h10v18H4z M11 7v3m4-3v3"/></svg>Storage</button>
+<button type="button" aria-controls="account" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>Access</button>
+<button type="button" aria-controls="system" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>System</button>
+</nav>
+<div id="home"><section class="hero"><svg class="scene" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 280" aria-hidden="true"><use href="#land"/></svg>
+<div class="intro"><h1>Tess</h1>
+<p id="stats"><span id="signal" class="bars" hidden title="Wi-Fi signal"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span><span id="statsText"></span></p><footer><button id="wink">Wink</button><button class="secondary" id="sleep">Sleep</button><button class="secondary" id="wake">Wake</button></footer>
+</div>
+<button class="secondary" id="refresh" aria-label="Refresh device status" title="Refresh">↻</button></section>
+<div class="columns"><form id="settings"><h2>Display & sound</h2><div id="sliders"></div><footer><button>Save settings</button></footer></form>
+<section><h2>Expression</h2>
+<label for="mood">Emotion</label><select id="mood"></select>
+<label for="motion">Animation</label><select id="motion"></select>
+<button id="preview">Preview on Tess</button></section>
+</div></div>
+<div id="speech" hidden><form id="voice"><h2>Voice</h2><p>Choose how Tess listens and speaks. Open provider settings to change your model or API key.</p>
+<div id="providers"></div>
+<small>Keys are sent over local HTTP. Leave a key blank to keep it. Changing servers requires a new key or removal of the saved key.</small>
+<label for="language">Recognition language</label>
+<input id="language" maxlength="2" placeholder="Auto or two letters, e.g. ru" pattern="[a-z]{2}">
+<label for="speaker">Voice</label><input id="speaker" required maxlength="48" list="voices">
+<datalist id="voices"><option>alloy</option><option>coral</option><option>nova</option><option>onyx</option><option>sage</option></datalist>
+<label for="speed">Speed (×)</label><input type="number" id="speed" min=".25" max="4" step=".01" required>
+<button type="submit">Save voice settings</button></form>
+<section><b>Test saved settings</b>
+<p>Provider charges may apply. Wake Tess first. For STT, press Test STT and hold KEY while speaking for up to 60 seconds with microSD or 8 seconds in RAM. Release to send.</p>
+<button id="sttTest" class="secondary">Test STT</button>
+<p>AI-generated speech · Speech volume must be at least 20.</p>
+<label for="sample">Test phrase</label><input id="sample" value="Hello, this is Tess." maxlength="160">
+<footer><button id="ttsTest">Test TTS</button><button class="secondary" id="checkVoice">Check status</button></footer>
+<p id="testState" role="status"></p></section>
+</div>
+<div id="media" hidden><section id="storage"><header><b>Storage</b><button class="secondary" id="sdRefresh">Refresh</button></header>
+<p id="sdInfo" style="white-space:pre-line" aria-live="polite"></p>
+<label for="sdMode">Storage mode</label><select id="sdMode"><option value="auto">Auto</option><option value="ram">RAM</option><option value="sd">SD preferred</option></select>
+<footer><button id="sdSave">Save mode</button><button class="secondary" id="rescan">Rescan</button>
+<button class="secondary" id="test">Test card</button><button class="secondary" id="unmount">Unmount</button>
+<button class="secondary" id="cleanup">Clear temporary files</button></footer>
+<small>Wait for Unmounted before removing the card. Rescan after inserting it.</small></section>
+<section><details id="phrases"><summary>Standard phrases</summary><div id="cachePanel"></div></details></section>
+</div>
+<div id="account" hidden><h1>Access</h1><section><details id="access"><summary>Access · API token and password</summary>
+<p>MCP endpoint<br><code id="endpoint"></code></p>
+<label for="apiToken">API token</label>
+<input id="apiToken" readonly autocomplete="off" spellcheck="false">
+<footer><button id="copy" hidden>Copy</button><button id="hide" hidden class="secondary">Hide</button></footer>
+<label for="verifyPass">Confirm owner password</label>
+<input type="password" id="verifyPass" maxlength="128" autocomplete="off">
+<footer><button id="generate">Generate token</button><button id="reveal">Show</button>
+<button id="regenerate" class="secondary">Regenerate</button></footer>
+<p>Keep the token private. HTTP is unencrypted. Copy only on a trusted network.</p>
+<details id="change"><summary>Change password</summary>
+<form id="changePass"><label for="current">Current password</label>
+<input type="password" id="current" autocomplete="current-password" maxlength="128" required>
+<label for="next">New password · 8–128 UTF-8 bytes</label>
+<input type="password" id="next" autocomplete="new-password" maxlength="128" required>
+<label for="repeat">Repeat password</label>
+<input type="password" id="repeat" autocomplete="new-password" maxlength="128" required>
+<button>Change password</button></form></details>
+</details></section>
+</div>
+<div id="system" hidden><section id="diagnostics">
+<header><b>Diagnostics</b><button class="secondary" id="snapshot">Update</button></header>
+<small id="updated"></small>
+<p id="agent"></p><p id="memory"></p>
+<b>Voice · latest operation</b>
+<p id="diag"></p>
+</section>
+<section id="live"><header><b>Live events</b><button id="listen" class="secondary">Subscribe</button></header>
+<p id="event">Disconnected</p><small>Latest 20 events while subscribed</small><ol id="history"></ol><output id="voiceState"></output><p id="transcript"></p></section>
+<button class="secondary" id="restart">Restart Tess</button></div>
+</div>
+<p role="status" id="feedback"></p></main>
+<script src="/dashboard.js"></script>
+<script src="/phrases.js"></script></html>
