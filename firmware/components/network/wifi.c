@@ -1,10 +1,8 @@
 #include "wifi.h"
-
 #include <string.h>
 #include <stdlib.h>
 #include <stdatomic.h>
 #include <time.h>
-
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -29,7 +27,8 @@ static atomic_bool s_connected, s_have_sta, s_scanning;
 static esp_timer_handle_t s_reconnect;
 static esp_netif_t *s_ap;
 static atomic_int s_retry, s_attempts, s_clients;
-static atomic_uchar s_reason;
+static atomic_uchar s_reason, s_loss_reason;
+static atomic_uint s_losses;
 static _Atomic TickType_t s_disconnected_at;
 static atomic_bool s_sta_armed, s_trial;
 static int s_profile_index;
@@ -38,7 +37,6 @@ static atomic_bool s_polling, s_poll_prepare;
 static atomic_uint s_poll_link_attempts;
 static _Atomic TickType_t s_poll_started;
 static void set_sta(const char *ssid, const char *password);
-
 static void reconnect(void *arg) {
     s_test_loss = false;
     if (!s_have_sta || s_scanning || s_radio_blocked) return;
@@ -46,7 +44,6 @@ static void reconnect(void *arg) {
     if (s_have_sta && !s_scanning && !s_radio_blocked) esp_wifi_connect();
     xSemaphoreGive(s_driver_mutex);
 }
-
 static bool test_available(void) {
     return s_connected && s_have_sta && !s_test_loss && !s_radio_blocked &&
            !s_scanning && !s_ap_on && !s_trial && !s_polling;
@@ -67,7 +64,6 @@ bool wifi_test_loss(void) {
     return ok;
 }
 static int profile_count(void) { return g_settings.wifi_profile_count; }
-
 static bool select_profile_config(int index) {
     if (index < 0 || index >= profile_count()) return false;
     s_profile_index = index;
@@ -76,12 +72,10 @@ static bool select_profile_config(int index) {
     snprintf(g_settings.wifi_pass, sizeof g_settings.wifi_pass, "%s", profile->password);
     return true;
 }
-
 static void select_profile(int index) {
     if (!select_profile_config(index)) { s_have_sta = false; return; }
     set_sta(g_settings.wifi_ssid, g_settings.wifi_pass);
 }
-
 static void rotate_profile(void) {
     int count = profile_count();
     if (s_trial || count < 2) return;
@@ -90,36 +84,37 @@ static void rotate_profile(void) {
     s_retry = 0;
     ESP_LOGI(TAG, "trying saved Wi-Fi profile %d/%d", s_profile_index + 1, count);
 }
-
 static bool rotate_after_failures(void) {
     if (s_trial || s_attempts < PROFILE_RETRIES || profile_count() < 2) return false;
     rotate_profile();
     return true;
 }
-
-static void schedule_retry(bool changed_profile) {
+static void schedule_retry(bool changed_profile, bool beacon_loss) {
     if (!changed_profile && s_retry < 5) s_retry++;
     esp_timer_stop(s_reconnect);
     if (s_have_sta) {
-        uint64_t delay = changed_profile ? 300000 : s_retry < 5 ? 1000000 : 30000000;
+        uint64_t delay = (changed_profile || beacon_loss) ? 300000 : s_retry < 5 ? 1000000 : 30000000;
         esp_timer_start_once(s_reconnect, delay);
     }
 }
-
 static void handle_disconnect(const wifi_event_sta_disconnected_t *event) {
     if (s_test_loss) { s_connected = false; s_disconnected_at = xTaskGetTickCount(); return; }
     if (s_radio_blocked || s_scanning || !s_have_sta) { s_connected = false; return; }
     xSemaphoreTake(s_driver_mutex, portMAX_DELAY);
     if (!s_radio_blocked) {
-        if (s_connected) s_disconnected_at = xTaskGetTickCount();
+        bool lost = s_connected;
+        if (lost) {
+            s_disconnected_at = xTaskGetTickCount();
+            s_loss_reason = event ? event->reason : 0;
+            s_losses++;
+        }
         s_connected = false;
         s_reason = event ? event->reason : 0;
         if (!event || event->reason != WIFI_REASON_ASSOC_LEAVE) s_attempts++;
-        schedule_retry(rotate_after_failures());
+        schedule_retry(rotate_after_failures(), lost && s_reason == WIFI_REASON_BEACON_TIMEOUT);
     }
     xSemaphoreGive(s_driver_mutex);
 }
-
 static void handle_wifi_event(int32_t id, void *data) {
     switch (id) {
     case WIFI_EVENT_STA_START:
@@ -138,7 +133,6 @@ static void handle_wifi_event(int32_t id, void *data) {
         break;
     }
 }
-
 static void handle_got_ip(const ip_event_got_ip_t *event) {
     xSemaphoreTake(s_driver_mutex, portMAX_DELAY);
     wifi_ap_record_t ap;
@@ -153,7 +147,6 @@ static void handle_got_ip(const ip_event_got_ip_t *event) {
     }
     xSemaphoreGive(s_driver_mutex);
 }
-
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     if (base == WIFI_EVENT) handle_wifi_event(id, data);
     else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) handle_got_ip(data);
@@ -279,6 +272,9 @@ static void start_locked(void) {
     if (s_started) return;
     esp_wifi_set_ps(ps_mode());
     ESP_ERROR_CHECK(esp_wifi_start());
+    // Brief gaps in AP beacons should not tear down the HTTP session.
+    if (esp_wifi_set_inactive_time(WIFI_IF_STA, 12) != ESP_OK)
+        ESP_LOGW(TAG, "STA beacon timeout unchanged");
     s_started = true;
 }
 
@@ -401,6 +397,8 @@ void wifi_try(const char *ssid, const char *password) {
 }
 
 int wifi_attempts(void) { return s_attempts; }
+unsigned wifi_losses(void) { return s_losses; }
+uint8_t wifi_loss_reason(void) { return s_loss_reason; }
 uint8_t wifi_last_reason(void) { return s_reason; }
 
 void wifi_ap_start(const char *ssid, const char *password) {

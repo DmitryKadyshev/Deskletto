@@ -282,6 +282,8 @@ static void config_info(char *reply, size_t cap) {
     status_json_bool(info, "standalone_mcp", standalone_mcp_enabled());
     status_json_bool(info, "mascot_skin", g_settings.mascot_skin);
     status_json_bool(info, "wifi_connected", wifi_sta_connected());
+    status_json_integer(info, "wifi_losses", wifi_losses());
+    status_json_integer(info, "wifi_loss_reason", wifi_loss_reason());
     status_json_integer(info, "wifi_reason", wifi_last_reason());
     status_json_integer(info, "wifi_attempts", wifi_attempts());
     status_json_bool(info, "wifi_setup", s_setup);

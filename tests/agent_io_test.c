@@ -11,15 +11,17 @@ typedef int portMUX_TYPE;
 #define portMUX_INITIALIZER_UNLOCKED 0
 #define portENTER_CRITICAL(m) assert(!(*(m))++)
 #define portEXIT_CRITICAL(m) assert(--(*(m))==0)
-static unsigned pushed;
 static int64_t now=100;
 static int64_t esp_timer_get_time(void) { return now; }
 static unsigned esp_random(void) { return 1; }
+#ifndef SDK_AGENT
+static unsigned pushed;
 void push_event(const char *name,unsigned seq) {
     if (!strcmp(name,"agent_status")) { assert(!seq); return; }
     assert(!strcmp(name,"voice_input"));
     pushed=seq;
 }
+#endif
 static bool accept;
 static int commits;
 bool voice_prepare(const char *text) { return *text && accept; }
@@ -27,6 +29,12 @@ void voice_commit(bool card,bool notify) { (void)card; (void)notify; agent_speec
 
 /* PRODUCTION_AGENT_IO */
 
+void sdk_agent_start(void) {
+    accept=true;
+    agent_input("Проверка","ru");
+}
+
+#ifndef SDK_AGENT
 static void inbox(void) {
     char out[MCP_RESULT_CAP],id[26];
     assert(agent_message(0,out,sizeof out) && strstr(out,"null"));
@@ -150,3 +158,4 @@ int main(void) {
     localized_status();
     puts("Agent FIFO, SSE selection, duplicate ACK, speech and status restoration passed");
 }
+#endif

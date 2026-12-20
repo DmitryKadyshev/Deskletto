@@ -53,7 +53,7 @@ static void set_active_profile(settings_t *s, int index) {
 
 static void set_defaults(settings_t *s) {
     memset(s, 0, sizeof(*s));
-    snprintf(s->name, sizeof(s->name), "Kubik");
+    snprintf(s->name, sizeof(s->name), "Deskletto");
     s->volume = 100;
     s->ui_volume = 100;
     s->brightness = 200;
@@ -70,7 +70,7 @@ static int load_volume(nvs_handle_t h, const char *key, int fallback) {
 
 static void migrate_default_name(settings_t *s) {
     if (strcmp(s->name, "Кубик")) return;
-    snprintf(s->name, sizeof s->name, "Kubik");
+    snprintf(s->name, sizeof s->name, "Deskletto");
     esp_err_t err = app_nvs_lock();
     if (err != ESP_OK) return;
     nvs_handle_t h;
@@ -130,7 +130,7 @@ static void load_display(nvs_handle_t h, settings_t *s) {
 }
 
 static void load_preferences(nvs_handle_t h, settings_t *s) {
-    get_str(h, "name", s->name, sizeof(s->name), "Kubik");
+    get_str(h, "name", s->name, sizeof(s->name), "Deskletto");
     s->volume = load_volume(h, "volume", 100);
     s->ui_volume = load_volume(h, "ui_volume", s->volume);
     s->brightness = get_int(h, "bright", 200);

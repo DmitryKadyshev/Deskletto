@@ -21,13 +21,27 @@ try {
     assert.equal(animation.isError, false);
     assert.equal(JSON.parse(animation.content[0].text).status, 'queued');
     await assert.rejects(client.callTool({ name: 'kubik_animate', arguments: { id: 'bad', emotion: 42 } }));
+    async function call(name, args = {}) {
+        const result = await client.callTool({ name, arguments: args });
+        assert.equal(result.isError, false);
+        return JSON.parse(result.content[0].text);
+    }
+    assert.equal((await call('kubik_speak', { text: 'Привет!', emotion: 'joy' })).queued, true);
+    const msg = await call('kubik_next_message');
+    assert.equal(msg.text, 'Проверка');
+    assert.equal(msg.type, 'voice_input');
+    const wrong = await client.callTool({ name: 'kubik_ack_message', arguments: { id: 'wrong' } });
+    assert.equal(wrong.isError, true);
+    assert.deepEqual(await call('kubik_next_message'), msg);
+    assert.equal((await call('kubik_ack_message', { id: msg.id })).acknowledged, true);
+    assert.equal((await call('kubik_next_message')).message, null);
     const cancel = await client.callTool({ name: 'kubik_cancel', arguments: { id: 'sdk-test' } });
     assert.equal(cancel.isError, false);
     assert.equal((await fetch(url, { method: 'GET', headers })).status, 405);
     assert.equal((await fetch(url, { method: 'GET', headers: { Authorization: 'Bearer invalid' } })).status, 401);
     const denied = await fetch(url, { method: 'GET', headers: { ...headers, Origin: 'https://example.invalid' } });
     assert.equal(denied.status, 403);
-    console.log('Official MCP TypeScript SDK 1.25.3: initialize, list, status, animate, invalid args, cancel passed');
+    console.log('Official MCP TypeScript SDK 1.25.3: initialize, list, status, animate, speak, transcript, ACK, invalid args, cancel passed');
 } finally {
     await client.close();
 }

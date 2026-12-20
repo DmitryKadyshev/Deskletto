@@ -116,8 +116,12 @@ static esp_err_t httpd_register_uri_handler(httpd_handle_t handle, const httpd_u
 const char _binary_dashboard_html_start[] = "Device settings";
 static bool device_origin(const char *origin) { return !strcmp(origin,"http://192.168.1.2:8080"); }
 static void device_status_fields(char *out, size_t cap) { snprintf(out,cap,"\"brightness\":90"); }
+void sdk_agent_start(void);
+bool agent_command(const char *, cJSON *, char *, size_t);
+static bool sdk_bridge;
 static bool device_command(const char *name, cJSON *args, char *out, size_t cap) {
-    (void)args;
+    if (sdk_bridge && (!strcmp(name,"kubik_speak") || !strcmp(name,"kubik_next_message") ||
+                       !strcmp(name,"kubik_ack_message"))) return agent_command(name,args,out,cap);
     tool_calls++;
     if (!strcmp(name,"kubik_say") || !strcmp(name,"kubik_ack_message")) {
         snprintf(out,cap,"{\"error\":\"rejected\"}");
@@ -376,7 +380,7 @@ static void diagnostic_requests(void) {
     }
 }
 int main(int argc, char **argv) {
-    if (argc > 1 && !strcmp(argv[1], "--bridge")) { start_fixture(); bridge(); return 0; }
+    if (argc > 1 && !strcmp(argv[1], "--bridge")) { start_fixture(); sdk_bridge=true; sdk_agent_start(); bridge(); return 0; }
     diagnostic_requests();
     lifecycle(); first_owner(); owner_sessions(); rest_paths(); rest_voice(); reboot_paths(); rejection_paths(); mascot_status_matches_field();
     puts("MCP HTTP adapter: auth, rejection before dispatch, deadlines, NVS and reconnect passed");

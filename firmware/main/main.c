@@ -4,7 +4,7 @@
 #include "frame_diagnostics.h"
 #include <stdatomic.h>
 #include "app_lab.h"
-// Kubik: a push-to-talk desk companion for OpenClaw.
+// Deskletto standalone MCP companion.
 #include <string.h>
 
 #include "app.h"
@@ -426,5 +426,5 @@ void app_main(void) {
     app_start();
     if (setup_requested || !g_settings.wifi_ssid[0])
         app_post(EV_SETUP_START, g_settings.wifi_ssid[0] ? SETUP_BY_USER : SETUP_FIRST, 0);
-    ESP_LOGI(TAG, "Kubik %s up, heap %u", g_device_id, (unsigned)esp_get_free_heap_size());
+    ESP_LOGI(TAG, "Deskletto %s up, heap %u", g_device_id, (unsigned)esp_get_free_heap_size());
 }

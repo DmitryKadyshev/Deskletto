@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a Kubik release bundle and flash its three images over USB."""
+"""Verify a Deskletto release bundle and flash its three images over USB."""
 
 import argparse
 import hashlib
@@ -14,13 +14,15 @@ import time
 
 def bundle_files(directory):
     manifest = json.loads((directory / "manifest.json").read_text())
+    if manifest.get("name") != "Deskletto":
+        raise ValueError("Invalid product name")
     if manifest.get("chip") != "esp32c6" or manifest.get("flash_size") != "16MB":
-        raise ValueError("This bundle is not for the 16 MB Kubik ESP32-C6")
+        raise ValueError("This bundle is not for the 16 MB Deskletto ESP32-C6")
     if manifest.get("character") != "Tess":
         raise ValueError("Firmware character is missing or invalid")
     parts = manifest.get("parts")
     layout = {"bootloader.bin": (0, 0x8000), "partition-table.bin": (0x8000, 0x9000),
-              "kubik.bin": (0x20000, 0x320000)}
+              "deskletto.bin": (0x20000, 0x320000)}
     if not isinstance(parts, list) or len(parts) != len(layout):
         raise ValueError("Expected bootloader, partition table and app")
     for part in parts:
@@ -109,7 +111,7 @@ def main():
     args = parser.parse_args()
     directory = args.bundle.resolve()
     manifest = bundle_files(directory)
-    print(f"Kubik {manifest['version']} · {manifest['character']}: all three images verified")
+    print(f"Deskletto {manifest['version']} · {manifest['character']}: all three images verified")
     if args.check:
         return
     port = select_port(args.port)

@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
-<title>Kubik · Setup</title>
+<title>Deskletto · Setup</title>
 <link rel="stylesheet" href="/setup.css">
 <script src="/tess.js" defer></script>
 </head>
 <body>
 <main>
 <header class="hero" id="hero"><canvas id="tess" aria-hidden="true" data-state="idle"></canvas>
-<h1 id="title">Let's connect Kubik</h1><p class="sub" id="sub">Connect Tess Mascot to your local network.</p></header>
+<h1 id="title">Let's connect Deskletto</h1><p class="sub" id="sub">Connect your device to your local network.</p></header>
 <ol class="steps" aria-label="Setup progress"><li id="stepWifi" aria-current="step">1 · Wi-Fi</li><li id="stepReady">2 · Ready</li></ol>
 <form id="form" autocomplete="off">
 <section id="wifiStep" aria-labelledby="wifiTitle">
-<h2 id="wifiTitle" tabindex="-1">Choose your Wi-Fi</h2><p class="hint">Use a 2.4 GHz network. Kubik will remember it.</p>
+<h2 id="wifiTitle" tabindex="-1">Choose your Wi-Fi</h2><p class="hint">Use a 2.4 GHz network. Deskletto will remember it.</p>
 <div class="nets" id="nets"><div class="hint">Looking for networks…</div></div>
 <div class="links"><button type="button" class="link" id="rescan">Refresh networks</button><button type="button" class="link" id="manual">Hidden network</button></div>
 <div id="ssidBox" hidden><label for="ssid">Network name</label><input id="ssid" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 <label for="pass">Wi-Fi password</label><div class="pw"><input id="pass" type="password" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" id="eye" aria-label="Show password">Show</button></div>
 <div class="hint" id="passHint"></div>
 </section>
-<div class="actions" id="actions"><div><button class="go" id="go" type="submit">Connect Kubik</button><p class="err" id="err" role="alert"></p></div></div>
+<div class="actions" id="actions"><div><button class="go" id="go" type="submit">Connect Deskletto</button><p class="err" id="err" role="alert"></p></div></div>
 </form>
 <section class="status" id="status" aria-live="polite"><h2 id="stTitle"></h2><p class="sub" id="stText"></p>
 <button class="link" type="button" id="retry" hidden>Check connection again</button></section>
@@ -36,12 +36,12 @@ let pollTimer;
 let polling = false, uncertainSubmission = false, passwordNetworkName = null;
 const ERROR_MESSAGES = {
   password: 'Incorrect password. Check it and try again.',
-  not_found: 'Network not found. Move Kubik closer to the router and use 2.4 GHz Wi-Fi.',
+  not_found: 'Network not found. Move Deskletto closer to the router and use 2.4 GHz Wi-Fi.',
   other: 'Could not connect. Check the network and try again.',
-  storage: 'Kubik could not confirm these settings were saved. Restart Kubik, check its connection, then try again.',
+  storage: 'Deskletto could not confirm these settings were saved. Restart Deskletto, check its connection, then try again.',
   ssid: 'Choose a network or enter its name.',
   password_format: 'Use at least 8 characters for the Wi-Fi password.',
-  busy: 'Kubik is already connecting. Please wait.',
+  busy: 'Deskletto is already connecting. Please wait.',
   bad_request: 'Could not read these settings. Please try again.'
 };
 
@@ -121,11 +121,11 @@ function applySetupState(state) {
   }
   if (state.phase === 'trying') {
     connectionSubmitted = true;
-    showStatus('trying', 'Connecting to ' + state.trying + '…', 'Keep Kubik powered on. Your phone may leave its setup network while it connects.');
+    showStatus('trying', 'Connecting to ' + state.trying + '…', 'Keep Deskletto powered on. Your phone may leave its setup network while it connects.');
     return;
   }
   if (state.phase === 'done') {
-    showStatus('done', 'Wi-Fi connected', 'Find the IP address in Settings → Status → Network on Kubik.');
+    showStatus('done', 'Wi-Fi connected', 'Find the IP address in Settings → Status → Network on Deskletto.');
     return;
   }
   if (uncertainSubmission && ['join', 'open'].includes(state.phase)) {
@@ -145,8 +145,8 @@ async function pollSetupState() {
   try { applySetupState(await requestJson('/api/state')); }
   catch {
     lostPollCount++;
-    if (lostPollCount >= 3) showStatus('lost', connectionSubmitted ? 'Check Kubik’s screen' : 'Reconnect to Kubik',
-      connectionSubmitted ? 'Check whether Kubik joined your network. If it still shows setup, join its network and check again.'
+    if (lostPollCount >= 3) showStatus('lost', connectionSubmitted ? 'Check Deskletto’s screen' : 'Reconnect to Deskletto',
+      connectionSubmitted ? 'Check whether Deskletto joined your network. If it still shows setup, join its network and check again.'
         : 'Join the KUBIK Wi-Fi network shown on its screen, then check again. Your entries are still here.');
   }
   polling = false;
@@ -172,7 +172,7 @@ getElement('rescan').onclick = async () => {
   try {
     await requestJson('/api/scan', {});
     setupState.scanning = true; setupState.nets = []; renderNetworks();
-  } catch { getElement('err').textContent = 'Could not refresh. Check your connection to Kubik.'; }
+  } catch { getElement('err').textContent = 'Could not refresh. Check your connection to Deskletto.'; }
   finally { button.disabled = false; }
 };
 getElement('manual').onclick = () => {
@@ -200,10 +200,10 @@ getElement('form').onsubmit = async event => {
       return;
     }
     connectionSubmitted = true;
-    showStatus('trying', 'Connecting to ' + body.ssid + '…', 'Keep Kubik powered on. Follow its screen after it restarts.');
+    showStatus('trying', 'Connecting to ' + body.ssid + '…', 'Keep Deskletto powered on. Follow its screen after it restarts.');
   } catch {
     connectionSubmitted = true; uncertainSubmission = true;
-    showStatus('lost', 'Check Kubik’s screen', 'Saving was not confirmed. Reconnect to Kubik and check the status before trying again.');
+    showStatus('lost', 'Check Deskletto’s screen', 'Saving was not confirmed. Reconnect to Deskletto and check the status before trying again.');
   } finally { submitting = false; getElement('go').disabled = false; }
 };
 pollSetupState();

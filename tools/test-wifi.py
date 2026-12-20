@@ -60,6 +60,7 @@ typedef struct { struct { esp_ip4_addr_t ip; } ip_info; } ip_event_got_ip_t;
 #define IPSTR "%d.%d.%d.%d"
 #define IP2STR(a) (int)((a)->addr>>24), (int)(((a)->addr>>16)&255), (int)(((a)->addr>>8)&255), (int)((a)->addr&255)
 typedef struct { uint8_t reason; } wifi_event_sta_disconnected_t;
+#define WIFI_REASON_BEACON_TIMEOUT 200
 #define WIFI_REASON_AUTH_FAIL 202
 #define WIFI_REASON_ASSOC_LEAVE 8
 #define WIFI_REASON_NO_AP_FOUND 201
@@ -204,6 +205,11 @@ int esp_wifi_set_ps(int v) {
 static void test_log(void) {
     if (stop_during_ip) { stop_during_ip = false; stop_inside_driver_transaction(); }
 }
+static unsigned beacon_timeout;
+int esp_wifi_set_inactive_time(int iface, uint16_t sec) {
+    assert(starts && driver_locked && iface==WIFI_IF_STA);
+    beacon_timeout=sec; return ESP_OK;
+}
 int esp_wifi_start(void) {
     assert(driver_locked); starts++;
     if (stop_during_start) {
@@ -303,6 +309,15 @@ static void test_diagnostic(void) {
         fire_timer(); handle_got_ip(&ip);
         assert(wifi_sta_connected() && !strcmp(connect_ssid,"saved-network"));
     }
+    assert(beacon_timeout==12 && !wifi_losses());
+    disconnected(WIFI_REASON_BEACON_TIMEOUT);
+    assert(timer_us==300000 && wifi_losses()==1 && wifi_loss_reason()==200);
+    fire_timer(); disconnected(WIFI_REASON_NO_AP_FOUND);
+    assert(timer_us==1000000 && wifi_last_reason()==201 && wifi_loss_reason()==200);
+    fire_timer(); handle_got_ip(&ip);
+    assert(wifi_sta_connected() && !wifi_attempts() && wifi_losses()==1);
+    disconnected(WIFI_REASON_AUTH_FAIL);
+    assert(timer_us==1000000 && wifi_losses()==2 && wifi_loss_reason()==202);
     puts("Wi-Fi loss diagnostic: sync/async disconnect and timed rejoin passed");
 }
 int main(int argc,char **argv) {

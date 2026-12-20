@@ -34,18 +34,12 @@ def main():
     def rpc(method, **params):
         return request("/mcp", dict(jsonrpc="2.0", id=1, method=method, params=params))["result"]
 
-    request("/api/v1/status", expected=401, Authorization="Bearer invalid")
     request("/api/v1/settings", {"volume": -1}, 403, Origin="https://invalid.example")
     request("/api/v1/settings", {"volume": -1}, 400, Origin=origin)
     request("/api/v1/screen", {"state": "restart"}, 400)
-    request("/api/v1/events/stream", expected=401, Authorization="Bearer invalid")
-    request("/api/v1/voice", expected=401, Authorization="Bearer invalid")
-    request("/api/v1/storage", expected=401, Authorization="Bearer invalid")
     for action in ("unmount", "test", "cleanup", "rescan", "settings"):
-        request("/api/v1/storage/" + action, {}, 401, Authorization="Bearer invalid")
         request("/api/v1/storage/" + action, {"path": "/other"}, 400)
     request("/api/v1/storage/settings", {"mode": "bad"}, 400)
-    request("/api/v1/reboot", {}, 401, Authorization="Bearer invalid")
     request("/api/v1/reboot", {"confirm": False}, 400)
     settings = request("/api/v1/voice")
     for direction in ("stt", "tts"):
@@ -67,7 +61,15 @@ def main():
         result = rpc("tools/call", name="kubik_" + name, arguments={})
         assert not result["isError"]
         assert data.keys() == json.loads(result["content"][0]["text"]).keys()
-    print("Tess REST and MCP checks passed")
+    # Invalid tokens may trigger cached audio and temporarily lock the SD card.
+    request("/api/v1/status", expected=401, Authorization="Bearer invalid")
+    request("/api/v1/events/stream", expected=401, Authorization="Bearer invalid")
+    request("/api/v1/voice", expected=401, Authorization="Bearer invalid")
+    request("/api/v1/storage", expected=401, Authorization="Bearer invalid")
+    for action in ("unmount", "test", "cleanup", "rescan", "settings"):
+        request("/api/v1/storage/" + action, {}, 401, Authorization="Bearer invalid")
+    request("/api/v1/reboot", {}, 401, Authorization="Bearer invalid")
+    print("REST and MCP checks passed")
 
 
 if __name__ == "__main__":

@@ -335,7 +335,7 @@ static void test_factory_reset(void) {
     assert(settings_factory_reset() == ESP_OK);
     assert(!g_settings.wifi_ssid[0] && !g_settings.wifi_pass[0] && !g_settings.server_url[0] && !g_settings.server_pinned);
     assert(g_settings.volume == 100 && g_settings.brightness == 200 &&
-           !g_settings.greeted && !g_settings.guide_done && !g_settings.event_overlay && !strcmp(g_settings.name, "Kubik"));
+           !g_settings.greeted && !g_settings.guide_done && !g_settings.event_overlay && !strcmp(g_settings.name, "Deskletto"));
     const char *gone[] = {CONNECTION_RECORD_KEY_A, CONNECTION_RECORD_KEY_B, "networks", "connection", "pin", "devkey", "name", "character", "volume", "bright", "greeted", "guide_done", "event_overlay", "tess_progress", "setup", "vengine"};
     for (size_t i = 0; i < sizeof gone / sizeof gone[0]; i++) assert(!has(gone[i]));
     assert(!has("devkey"));  // factory reset also clears the device identity key
@@ -374,16 +374,18 @@ static void test_split_volume(void) {
 
 static void english_default_name(void) {
     assert(nvs_set_str(1, "name", "Кубик") == ESP_OK);
-    settings_load(); assert(!strcmp(g_settings.name, "Kubik"));
+    settings_load(); assert(!strcmp(g_settings.name, "Deskletto"));
     char saved[32]; size_t size=sizeof saved;
-    assert(nvs_get_str(1,"name",saved,&size)==ESP_OK && !strcmp(saved,"Kubik"));
+    assert(nvs_get_str(1,"name",saved,&size)==ESP_OK && !strcmp(saved,"Deskletto"));
+    assert(nvs_set_str(1,"name","Kubik")==ESP_OK);
+    settings_load(); assert(!strcmp(g_settings.name,"Kubik"));
     assert(nvs_set_str(1,"name","Мой робот")==ESP_OK);
     settings_load(); assert(!strcmp(g_settings.name,"Мой робот"));
     assert(nvs_set_str(1,"name","Кубик")==ESP_OK); fail_write="name";
-    settings_load(); assert(!strcmp(g_settings.name,"Kubik"));
+    settings_load(); assert(!strcmp(g_settings.name,"Deskletto"));
     size=sizeof saved; assert(nvs_get_str(1,"name",saved,&size)==ESP_OK && !strcmp(saved,"Кубик"));
     fail_write=NULL; settings_load(); size=sizeof saved;
-    assert(nvs_get_str(1,"name",saved,&size)==ESP_OK && !strcmp(saved,"Kubik"));
+    assert(nvs_get_str(1,"name",saved,&size)==ESP_OK && !strcmp(saved,"Deskletto"));
     nvs_erase_key(1,"name");
 }
 void settings_test_connection_runtime(void);

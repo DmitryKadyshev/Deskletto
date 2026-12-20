@@ -73,7 +73,7 @@ async function requestError(path,status){
 }
 async function conflict(path){
  if(path==='owner/phrases')throw Error('Busy. Finish the current task and reopen Standard phrases.')
- if(path==='owner/login')throw Error('Pairing in progress. Press BOOT on Tess to cancel it.')
+ if(path==='owner/login')throw Error('Pairing in progress. Press BOOT on Deskletto to cancel it.')
  if(path==='owner/token'){
   availability((await request('owner/session')).token_enabled)
   throw Error('Token unavailable. Tokens issued over USB after pairing require regeneration for viewing.')
@@ -121,7 +121,7 @@ async function refresh(){
  const s=await request('status')
  for(const id in fields){el(id).value=s[id];el(id).oninput()}
  const signal=s.wifi&&Number.isFinite(s.rssi)&&s.rssi<0?`${s.rssi} dBm`:'Unavailable'
- el('statsText').textContent=`Wi-Fi ${signal==='Unavailable'?'offline':s.rssi>=-67?'strong':s.rssi>=-80?'fair':'weak'} · Battery ${s.battery_pct}% · ${s.screen}`
+ el('statsText').textContent=`Wi-Fi ${!s.wifi?'offline':signal==='Unavailable'?'connected':s.rssi>=-67?'strong':s.rssi>=-80?'fair':'weak'} · Battery ${s.battery_pct}% · ${s.screen}`
  const bars=el('signal');bars.hidden=false
  const lvl=signal==='Unavailable'?0:s.rssi>=-67?4:s.rssi>=-70?3:s.rssi>=-85?2:1
  bars.style.setProperty('--barc',lvl>=4?'#096757':lvl===3?'#986100':'#bb4132')
@@ -343,10 +343,10 @@ bind('preview',async()=>{
  return 'Preview queued. The screen must be awake.'
 })
 bind('restart',async()=>{
- if(!confirm('Restart Tess? Connections will close. Saved settings will be kept.'))return
+ if(!confirm('Restart Deskletto? Connections will close. Saved settings will be kept.'))return
  await request('reboot',{confirm:true})
  lock()
- return 'Restart requested. Reconnect after Tess joins Wi-Fi.'
+ return 'Restart requested. Reconnect after Deskletto joins Wi-Fi.'
 })
 async function voiceStatus(){
  const s=await request('voice/status')
@@ -400,7 +400,7 @@ bind('sttTest',async()=>{
  if(!saved.stt.enabled||!saved.stt.base)throw Error('Save an STT provider first.')
  await connect()
  await request('screen',{state:'wake'})
- el('testState').textContent='Hold KEY on Tess and speak. Release to transcribe.'
+ el('testState').textContent='Hold KEY on Deskletto and speak. Release to transcribe.'
 })
 bind('ttsTest',async()=>{
  if(!saved.tts.enabled||!saved.tts.base)throw Error('Save a TTS provider first.')

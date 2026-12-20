@@ -20,11 +20,11 @@
   panel.append(info)
   const status=document.createElement('p')
   status.textContent=diagnostic==='disconnecting'?
-   'Kubik will disconnect for 30 seconds. Wait for Wi-Fi to return, then reopen this section.':
+   'Deskletto will disconnect for 30 seconds. Wait for Wi-Fi to return, then reopen this section.':
    'Local test: '+diagnostic
   panel.append(status)
   button('Test Wi-Fi loss',()=>{
-   if(confirm('Disconnect only Kubik from Wi-Fi for 30 seconds? MCP and this page will be unavailable. Keep Home open.'))
+   if(confirm('Disconnect only Deskletto from Wi-Fi for 30 seconds? MCP and this page will be unavailable. Keep Home open.'))
     update({action:'wifi_loss',confirm:true})
   },running||testing)
   const toggle=document.createElement('button')

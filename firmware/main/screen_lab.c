@@ -50,7 +50,7 @@ static bool menu_detail_open(screen_lab_t *lab, int row) {
     if (row == MENU_STATUS) {
         f->status = (device_status_t){.open=true, .connected=true, .radio=true, .agent=true,
             .ssid="Demo Wi-Fi", .ip="192.168.1.42", .gateway="192.168.1.1", .dns="192.168.1.1",
-            .mac="02:00:00:12:34:56", .hostname="kubik-demo", .name="Demo Kubik", .firmware="Preview", .route="wifi", .url="wss://agent.example.com/kubik/v1"};
+            .mac="02:00:00:12:34:56", .hostname="kubik-demo", .name="Demo Deskletto", .firmware="Preview", .route="wifi", .url="wss://agent.example.com/kubik/v1"};
     }
     else if (row == MENU_EVENTS) event_journal_open(&f->journal);
 

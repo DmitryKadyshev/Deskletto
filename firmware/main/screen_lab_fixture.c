@@ -80,7 +80,7 @@ static void setup(screen_lab_t *lab, int screen) {
     const char *title = "3 \u00B7 Connecting\u2026", *detail = "Preview only";
     if (screen == LAB_WIFI_QR) {
         n = qr_make("WIFI:T:WPA;S:Kubik-DEMO;P:preview-only;;", lab->qr);
-        title = "Join Kubik Wi-Fi"; detail = "Kubik-DEMO";
+        title = "Join setup Wi-Fi"; detail = "Kubik-DEMO";
     } else if (screen == LAB_SETUP_QR) {
         n = qr_make("https://example.invalid/kubik-preview", lab->qr);
         title = "2 \u00B7 Scan again for setup";

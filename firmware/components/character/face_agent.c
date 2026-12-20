@@ -264,7 +264,7 @@ static void guide_button_cue(scene_t *s, const agent_menu_t *m) {
     sc_capsule(s, x, y, x + 8, y + 9, 2, UI_GOLD, 1);
 }
 static void guide_content(scene_t *s, const agent_menu_t *m, float dy) {
-    static const char *const headings[] = {"Meet Tess Mascot", "Connect Wi-Fi", "Enable Standalone MCP", "Find the MCP address"};
+    static const char *const headings[] = {"Meet Deskletto", "Connect Wi-Fi", "Enable Standalone MCP", "Find the MCP address"};
     static const char *const lines[] = {"Press BOOT to go back.", "Open Settings then Status.", "Sign in at the device IP.", "Open Settings then MCP."};
     static const char *const hints[] = {"Hold BOOT for Settings.", "Choose Network → Wi-Fi.", "Create a token in Access.", "Use the address and token."};
     fitted(s, headings[m->guide_step], TXT_PAGE_BODY, 44, 120 + dy, -1, 392, TEXT);

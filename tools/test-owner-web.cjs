@@ -82,7 +82,7 @@ async function mock(page) {
    }
    if(api==='voice'){if(data)state.voice=data;return ok(state.voice)}
    if(api==='storage')return ok({active:'ram',state:'not_detected',mode:'auto'})
-   if(api==='status')return ok({volume:55,ui_volume:33,brightness:50,screen:'awake',heap:102400,battery_pct:86,wifi:true,rssi:-48})
+   if(api==='status')return ok({volume:55,ui_volume:33,brightness:50,screen:'awake',heap:102400,battery_pct:86,wifi:state.online??true,rssi:state.rssi??-48})
    if(api==='voice/status')return ok({state:'idle',transcript:'private-transcript'})
    if(api==='agent/status')return ok({status:'idle',emotion:'happy',pending:0})
    throw Error('Unexpected endpoint '+api)
@@ -175,6 +175,9 @@ async function run(browser,width){
  const state=await mock(page)
  try{
   await page.goto(origin)
+  assert.equal(await page.title(), 'Deskletto · Device settings')
+  assert.equal(await page.locator('.brand').textContent(), 'Deskletto')
+  assert.equal(await page.locator('#sample').inputValue(), 'Hello! This is an audio test.')
   state.expired=true
   await signIn(page,'admin')
   await page.waitForSelector('#pairing:not([hidden])')
@@ -192,6 +195,11 @@ async function run(browser,width){
   await ready(page)
   assert(await page.isVisible('#settings') && await page.isHidden('#diagnostics'))
   assert.equal(await page.textContent('#brightnessValue'),'20%')
+  for(const [online,rssi,label] of [[true,0,'connected'],[false,0,'offline'],[true,-48,'strong']]){
+   Object.assign(state,{online,rssi})
+   await page.click('#refresh')
+   await page.waitForFunction(value=>document.querySelector('#statsText').textContent.startsWith('Wi-Fi '+value),label)
+  }
   await tab(page,'system')
   assert(await page.isVisible('#diagnostics') && await page.isHidden('#settings'))
   await tab(page,'media')

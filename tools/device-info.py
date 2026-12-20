@@ -6,6 +6,7 @@ import time
 
 HEADER = b"\xa5\x5a"
 FIELDS = ("fw", "uptime_ms", "mcp_only", "character", "standalone_mcp", "wifi_connected",
+          "wifi_losses", "wifi_loss_reason", "wifi_reason", "wifi_attempts",
           "menu", "wifi_setup", "screen_sleeping", "screen_dimmed", "wake_listening",
           "auto_recording", "wake_inference_max_us", "heap", "heap_min", "heap_failures")
 

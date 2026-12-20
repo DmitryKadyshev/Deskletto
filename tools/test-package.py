@@ -25,7 +25,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--character", choices=("TESS",), default="TESS")
 CHARACTER = parser.parse_args().character
 BUILD = ROOT / "firmware/build"
-FIRMWARE = ROOT / f"dist/kubik-firmware-{CHARACTER.lower()}.zip"
+FIRMWARE = ROOT / "dist/deskletto-firmware.zip"
 
 
 def run_check(bundle, *extra, env=None):
@@ -244,7 +244,7 @@ def check_freshness():
     checks.extend((path, True) for path in selected_sources)
     with tempfile.TemporaryDirectory(prefix='kubik-freshness-') as temporary:
         directory = Path(temporary)
-        image = directory / 'kubik.bin'
+        image = directory / 'deskletto.bin'
         baseline = directory / 'baseline.c'
         image.write_bytes(b'build image')
         baseline.write_bytes(b'baseline source')
@@ -288,7 +288,7 @@ def check_bridge_selection():
 
 def check_web_assets():
     compress = runpy.run_path(str(ROOT / 'tools/assets/compress-web.py'))['compress']
-    image = (BUILD / 'kubik.bin').read_bytes()
+    image = (BUILD / 'deskletto.bin').read_bytes()
     for name in ('portal.html', 'portal.css', 'portal_tess.js'):
         source = (ROOT / 'web' / name).read_bytes()
         packed = (BUILD / 'esp-idf/network' / (name + '.gz')).read_bytes()
@@ -369,9 +369,9 @@ def check_character_symbols():
     nm = re.search(r'^CMAKE_NM:FILEPATH=(.+)$', cache, re.M).group(1)
     check_component_symbols(nm)
     symbols = {line.split()[0] for line in subprocess.check_output(
-        [nm, '--defined-only', '--format=posix', str(BUILD / 'kubik.elf')], text=True).splitlines() if line.strip()}
+        [nm, '--defined-only', '--format=posix', str(BUILD / 'deskletto.elf')], text=True).splitlines() if line.strip()}
     assert {'standalone_mcp_tick', 'mcp_rpc_process', 'app_usb_config', 'agent_command', 'agent_input'} <= symbols
-    image = (BUILD / 'kubik.bin').read_bytes()
+    image = (BUILD / 'deskletto.bin').read_bytes()
     assert b'/probe/audio/' not in image and b'local-probe' not in image
     assert b'sd-fixture-5s' not in image
     assert not any(name.startswith(('link_ws_', 'esp_websocket_client_', 'muse_backend_', 'devkey_'))
@@ -389,6 +389,9 @@ def check_character_symbols():
 
 def check_manifest_character(path, manifest):
     manifest_path = path / 'manifest.json'
+    manifest_path.write_text(json.dumps(dict(manifest, name="Other")))
+    result = run_check(path, "--check")
+    assert result.returncode and "product name" in result.stderr
     for value in (None, '', 'Both', 'tess', 'Plush'):
         invalid = dict(manifest)
         if value is None: invalid.pop('character')
@@ -402,7 +405,7 @@ def check_manifest_character(path, manifest):
 def check_flash_inventory(path, manifest):
     expected = [(0, "bootloader.bin", "bootloader/bootloader.bin"),
                 (0x8000, "partition-table.bin", "partition_table/partition-table.bin"),
-                (0x20000, "kubik.bin", "kubik.bin")]
+                (0x20000, "deskletto.bin", "deskletto.bin")]
     parts = manifest["parts"]
     assert len(parts) == len(expected)
     assert {item.name for item in path.rglob("*.bin")} == {name for _, name, _ in expected}
@@ -444,6 +447,7 @@ def main():
         with zipfile.ZipFile(FIRMWARE) as release:
             release.extractall(path)
         manifest = json.loads((path / "manifest.json").read_text())
+        assert manifest["name"] == "Deskletto"
         assert manifest["character"] == CHARACTER.title()
         check_manifest_character(path, manifest)
         check_flash_inventory(path, manifest)

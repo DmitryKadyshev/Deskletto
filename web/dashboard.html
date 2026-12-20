@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tess · Device settings</title>
+<title>Deskletto · Device settings</title>
 <link rel="stylesheet" href="/dashboard.css">
 <body><svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ace4dc"/><stop offset="1" stop-color="#fff5c9"/></linearGradient>
@@ -27,16 +27,16 @@
 <g fill="#ffa793"><ellipse cx="184" cy="163" rx="10" ry="4"/><ellipse cx="271" cy="163" rx="10" ry="4"/></g></g>
 <path fill="#fffef0" d="M129 37q1 18 17 20-16 3-17 20-3-17-18-20 15-2 18-20m209 104q2 15 14 17-13 2-14 16-2-14-14-16 12-2 14-17M310 22q2 10 10 12-9 1-10 11-2-10-10-11 8-2 10-12"/>
 </symbol></defs></svg>
-<main><div class="top"><div class="brand"><i></i>Kubik</div><span id="state">Locked</span><button class="secondary" id="lock" hidden>Log out</button></div>
+<main><div class="top"><div class="brand"><i></i>Deskletto</div><span id="state">Locked</span><button class="secondary" id="lock" hidden>Log out</button></div>
 <div class="welcome"><svg aria-hidden="true" viewBox="0 0 480 280" preserveAspectRatio="xMidYMid slice"><use href="#land"/></svg></div>
-<form id="login"><h1>Sign in to Tess</h1>
+<form id="login"><h1>Sign in to Deskletto</h1>
 <label for="username">Login</label><input id="username" required value="admin" autocomplete="username" autocapitalize="none">
 <label for="password">Password</label><input id="password" type="password" required autocomplete="current-password" maxlength="128">
 <button aria-live="polite">Sign in</button>
-<p>First time here? Sign in with <b>admin</b> for both fields. Confirm the code on Tess, then choose a password.</p>
+<p>First time here? Sign in with <b>admin</b> for both fields. Confirm the code on Deskletto, then choose a password.</p>
 <details><summary>Forgot your password?</summary>Factory reset erases networks, credentials and settings. On the idle home screen hold BOOT, add KEY within 0.8 seconds and hold both for over 5 seconds. Release both, then hold KEY for 2 seconds to confirm or press BOOT to cancel.</details>
 <small>Use a trusted local network. HTTP is unencrypted.</small></form>
-<section id="pairing" hidden><b>Check this code on Tess</b>
+<section id="pairing" hidden><b>Check this code on Deskletto</b>
 <h2 id="digits"></h2><p>If both codes match, release the buttons and hold KEY for one second. Press BOOT to cancel.</p>
 <small id="countdown"></small></section>
 <form id="setup" hidden><h2>Create a password</h2>
@@ -52,7 +52,7 @@
 <button type="button" aria-controls="system" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>System</button>
 </nav>
 <div id="home"><section class="hero"><svg class="scene" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 280" aria-hidden="true"><use href="#land"/></svg>
-<div class="intro"><h1>Tess</h1>
+<div class="intro"><h1>Deskletto</h1>
 <p id="stats"><span id="signal" class="bars" hidden title="Wi-Fi signal"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span><span id="statsText"></span></p><footer><button id="wink">Wink</button><button class="secondary" id="sleep">Sleep</button><button class="secondary" id="wake">Wake</button></footer>
 </div>
 <button class="secondary" id="refresh" aria-label="Refresh device status" title="Refresh">↻</button></section>
@@ -60,9 +60,9 @@
 <section><h2>Expression</h2>
 <label for="mood">Emotion</label><select id="mood"></select>
 <label for="motion">Animation</label><select id="motion"></select>
-<button id="preview">Preview on Tess</button></section>
+<button id="preview">Preview on Deskletto</button></section>
 </div></div>
-<div id="speech" hidden><form id="voice"><h2>Voice</h2><p>Choose how Tess listens and speaks. Open provider settings to change your model or API key.</p>
+<div id="speech" hidden><form id="voice"><h2>Voice</h2><p>Choose how Deskletto listens and speaks. Open provider settings to change your model or API key.</p>
 <div id="providers"></div>
 <small>Keys are sent over local HTTP. Leave a key blank to keep it. Changing servers requires a new key or removal of the saved key.</small>
 <label for="language">Recognition language</label>
@@ -72,10 +72,10 @@
 <label for="speed">Speed (×)</label><input type="number" id="speed" min=".25" max="4" step=".01" required>
 <button type="submit">Save voice settings</button></form>
 <section><b>Test saved settings</b>
-<p>Provider charges may apply. Wake Tess first. For STT, press Test STT and hold KEY while speaking for up to 60 seconds with microSD or 8 seconds in RAM. Release to send.</p>
+<p>Provider charges may apply. Wake Deskletto first. For STT, press Test STT and hold KEY while speaking for up to 60 seconds with microSD or 8 seconds in RAM. Release to send.</p>
 <button id="sttTest" class="secondary">Test STT</button>
 <p>AI-generated speech · Speech volume must be at least 20.</p>
-<label for="sample">Test phrase</label><input id="sample" value="Hello, this is Tess." maxlength="160">
+<label for="sample">Test phrase</label><input id="sample" value="Hello! This is an audio test." maxlength="160">
 <footer><button id="ttsTest">Test TTS</button><button class="secondary" id="checkVoice">Check status</button></footer>
 <p id="testState" role="status"></p></section>
 </div>
@@ -117,7 +117,7 @@
 </section>
 <section id="live"><header><b>Live events</b><button id="listen" class="secondary">Subscribe</button></header>
 <p id="event">Disconnected</p><small>Latest 20 events while subscribed</small><ol id="history"></ol><output id="voiceState"></output><p id="transcript"></p></section>
-<button class="secondary" id="restart">Restart Tess</button></div>
+<button class="secondary" id="restart">Restart Deskletto</button></div>
 </div>
 <p role="status" id="feedback"></p></main>
 <script src="/dashboard.js"></script>

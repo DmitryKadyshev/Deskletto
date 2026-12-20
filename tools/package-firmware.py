@@ -17,7 +17,7 @@ def images(character):
     table = partitions(character)
     return ((0, "bootloader.bin", "bootloader/bootloader.bin"),
             (0x8000, "partition-table.bin", "partition_table/partition-table.bin"),
-            (table['factory']['offset'], "kubik.bin", "kubik.bin"))
+            (table['factory']['offset'], "deskletto.bin", "deskletto.bin"))
 
 
 MIN_APP_FREE = 0.02  # of the app partition: room for the next features and for compiler differences between machines
@@ -30,7 +30,7 @@ def app_partition_size(character='TESS'):
 def check_app_margin(size, partition):
     free = partition - size
     if free < partition * MIN_APP_FREE:
-        raise ValueError(f"kubik.bin is {size:,} of {partition:,} bytes: {free:,} ({free / partition:.1%}) free, "
+        raise ValueError(f"deskletto.bin is {size:,} of {partition:,} bytes: {free:,} ({free / partition:.1%}) free, "
                          f"at least {MIN_APP_FREE:.0%} must stay free; shrink the firmware before releasing it")
     return free
 
@@ -162,13 +162,13 @@ def check_input_freshness(inputs, image):
 
 
 def check_build_freshness(build):
-    check_input_freshness(build_inputs(build), build / "kubik.bin")
+    check_input_freshness(build_inputs(build), build / "deskletto.bin")
 
 
 def package(build, output, character):
     check_character(build, character)
     check_build_freshness(build)
-    free = check_app_margin((build / "kubik.bin").stat().st_size, app_partition_size(character))
+    free = check_app_margin((build / "deskletto.bin").stat().st_size, app_partition_size(character))
     version_header = (ROOT / "firmware/main/version.h").read_text()
     version = re.search(r'#define KUBIK_FW_VERSION "([^"]+)"', version_header)
     if not version:
@@ -176,8 +176,8 @@ def package(build, output, character):
     flashed = json.loads((build / "flasher_args.json").read_text())["flash_files"]
     expected = {hex(offset): relative for offset, _, relative in images(character)}
     if flashed != expected:
-        raise ValueError("Build flash layout differs from the Kubik release layout")
-    manifest = {"name": "Kubik", "version": version.group(1), "chip": "esp32c6",
+        raise ValueError("Build flash layout differs from the Deskletto release layout")
+    manifest = {"name": "Deskletto", "version": version.group(1), "chip": "esp32c6",
                 "flash_size": "16MB", "character": character.title(), "parts": []}
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED,
                          compresslevel=6) as bundle:
@@ -194,7 +194,7 @@ def package(build, output, character):
         write_member(bundle, "INSTALL.ru.txt", (ROOT / "docs/INSTALL.ru.txt").read_bytes())
         for notice in (ROOT / "LICENSE", ROOT / "NOTICE", *sorted((ROOT / "licenses").iterdir())):
             write_member(bundle, notice.relative_to(ROOT).as_posix(), notice.read_bytes())
-    print(f"{output}: Kubik {manifest['version']}, {output.stat().st_size:,} bytes, app partition {free:,} bytes free")
+    print(f"{output}: Deskletto {manifest['version']}, {output.stat().st_size:,} bytes, app partition {free:,} bytes free")
 
 
 if __name__ == "__main__":
@@ -206,7 +206,7 @@ if __name__ == "__main__":
     if arguments.build is None:
         arguments.build = ROOT / "firmware/build"
     if arguments.output is None:
-        arguments.output = ROOT / f"dist/kubik-firmware-{arguments.character.lower()}.zip"
+        arguments.output = ROOT / "dist/deskletto-firmware.zip"
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     try:
         package(arguments.build, arguments.output, arguments.character)

@@ -1,7 +1,7 @@
-# Optional microSD on standalone Tess
+# Optional microSD on Deskletto
 
 Use a FAT32 microSD with 512-byte logical sectors. Insert it before power-on.
-Tess never formats a card. If mounting or the write/read check fails, the
+Deskletto never formats a card. If mounting or the write/read check fails, the
 device keeps working with adaptive RAM streaming. The card is optional for
 MCP, the dashboard and all voice commands. KEY records up to 60 seconds with writable SD storage in Auto or SD mode.
 RAM mode, busy storage or a failed space check select the eight-second RAM path.
@@ -22,7 +22,7 @@ Auto and SD preferred currently select the same path. The choice is saved
 in NVS. A user-requested unmount lasts until Rescan or restart.
 
 **Test card** writes, closes, reads back and deletes a small probe.
-**Clear temporary files** removes only Tess temporary files. Press
+**Clear temporary files** removes only Deskletto temporary files. Press
 **Unmount** and wait for **Unmounted** before removing the card. Do not pull
 a card during I/O. Use **Rescan** after insertion or recovery from a fault.
 Without a dedicated card detect line, the displayed snapshot can remain
@@ -31,7 +31,7 @@ absent card may produce the same mount error.
 
 ## Data handling
 
-Tess uses `/KUBIK/TMP` for temporary audio and `/KUBIK/CACHE` for standard phrases. `OWNER.ID` identifies the workspace.
+Deskletto uses `/KUBIK/TMP` for temporary audio and `/KUBIK/CACHE` for standard phrases. `OWNER.ID` identifies the workspace.
 The reserved names are `TEST.PRM` and `TTS.PCM`. An unmarked directory with
 either filename is left alone. Avoid putting user data at these paths.
 Temporary audio is unencrypted. Removal is ordinary filesystem deletion.
@@ -39,13 +39,13 @@ After interrupted power or removal a temporary file can remain until the
 next successful mount and cleanup. No API credentials are stored on the card.
 
 A new request checks free space for 60 seconds of PCM plus 512 KiB.
-Tess downloads mono 24 kHz signed 16-bit PCM in blocks of up to 4096 bytes,
+Deskletto downloads mono 24 kHz signed 16-bit PCM in blocks of up to 4096 bytes,
 checks HTTP completion and sample alignment, closes the HTTPS connection,
 then reopens the file and verifies size and CRC32 before decoding audio.
 The existing speaker path drives volume and mouth animation. Network delay
 can increase the wait before speech. Slow local media can still cause gaps.
 
-On storage failure during a response, Tess stops, attempts cleanup and uses
+On storage failure during a response, Deskletto stops, attempts cleanup and uses
 RAM for subsequent requests until rescan or reboot. It never automatically
 submits the paid request a second time. A network timeout can discard the
 current download without disabling a healthy card.
@@ -89,7 +89,7 @@ requests it. This build uses one FatFs drive, numbered 0.
 
 ## Device checks
 
-Tess mounted the installed FAT32 volume with 31,335,120,896 usable bytes.
+Deskletto mounted the installed FAT32 volume with 31,335,120,896 usable bytes.
 Test, cleanup, unmount and rescan completed. The selected RAM mode survived
 restart. An unmount request during SD preload returned 409. With the card
 unmounted, speech completed via RAM. Auto was restored. Physical removal
@@ -140,8 +140,8 @@ Keep at least 6.5 MiB free before starting each file.
 Loss of Wi-Fi, recovery, incorrect credentials, empty recognition and STT service
 errors use local audio only. Sign-in errors are silent unless you enable audio
 in this panel. Below Speech 20, with TTS off or unconfigured, or without a matching
-recording, Tess types the message. Agent responses are never saved in this cache.
-The files are unencrypted. Reserve the entire CACHE directory for Tess.
+recording, Deskletto types the message. Agent responses are never saved in this cache.
+The files are unencrypted. Reserve the entire CACHE directory for Deskletto.
 See the [file format](local/cache-format.md) for recovery details.
 
 ## Agent speech cache
@@ -151,7 +151,7 @@ private speech on the removable card. The default is off. Turning it off
 stops both lookup and saving. **Clear agent speech cache** deletes these
 recordings separately. Use it before handing the card to someone else.
 
-Tess reserves /KUBIK/REPLIES for 16 unencrypted recordings (up to 46,080,000
+Deskletto reserves /KUBIK/REPLIES for 16 unencrypted recordings (up to 46,080,000
 PCM bytes total). A matching request checks the speech profile, exact text
 digest, size and CRC before playback. A hit shows cache_hit in diagnostics.
 With a valid clock, a lookup expires recordings after seven days of inactivity.

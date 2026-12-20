@@ -1,9 +1,9 @@
-# Tess voice and live events
+# Deskletto voice and live events
 
 Enable Standalone MCP over USB and sign in at `http://KUBIK_IP:8080/`.
 Use the numeric station IP on a trusted LAN. Owner tokens and settings,
 including new keys, travel in cleartext on this local HTTP connection.
-Tess saves the provider settings in NVS. A device owner with physical flash
+Deskletto saves the provider settings in NVS. A device owner with physical flash
 access can recover them. Do not forward the port to the internet.
 
 ## Voice settings
@@ -11,7 +11,7 @@ access can recover them. Do not forward the port to the internet.
 Choose providers independently under **Voice**. OpenAI selects
 `https://api.openai.com/v1`. For an OpenAI-compatible provider, enter the
 base including any path prefix (such as `http://SERVER:8000/v1`).
-Use a server reachable from Tess itself. Localhost refers to the device.
+Use a server reachable from Deskletto itself. Localhost refers to the device.
 HTTPS uses the firmware CA bundle. Redirects are disabled.
 
 Enter model names, optional two-letter recognition language, voice and playback
@@ -48,7 +48,7 @@ An enabled provider failure remains an error. Direct audio packets are independe
 
 ## Sign-in and notification diagnostics
 
-While Tess checks the password, **Signing in…** indicates that the request is
+While Deskletto checks the password, **Signing in…** indicates that the request is
 in progress. Under **Standard phrases**, **Sign-in error audio** shows the saved
 ON/OFF state. Switch it on for cached audio. The default is off. Reopen this
 section to see the last outcome for each event since boot.
@@ -56,7 +56,7 @@ section to see the last outcome for each event since boot.
 A password or token error can wake the screen after automatic sleep. PWR
 sleep stays locked. Password and token notices share a 60-second cooldown
 starting with the first displayed frame. A busy screen can delay a notice by
-up to five seconds. Network and recognition notices do not wake Tess.
+up to five seconds. Network and recognition notices do not wake Deskletto.
 
 ## Local diagnostics
 
@@ -101,7 +101,7 @@ After an error, wait for `busy: false` before another request. A false value
 does not guarantee admission if menus, power, volume or external audio prevent it.
 The microphone cannot be opened through a LAN request.
 
-Tess sends a multipart POST to `/audio/transcriptions` with a mono 8 kHz
+Deskletto sends a multipart POST to `/audio/transcriptions` with a mono 8 kHz
 PCM16 WAV file, model and optional language. Return JSON with a nonempty
 `text` (up to 1920 UTF-8 bytes, response up to 2048 bytes). For synthesis
 it posts model, input, voice, speed and response_format=pcm to `/audio/speech`.
@@ -195,7 +195,7 @@ Each independently decodable IMA frame takes 163 bytes. Eight seconds require
 bytes on card. The existing upload expands these to 960,000 bytes of mono
 8 kHz PCM and sends a WAV header and multipart fields in the same request.
 
-Before opening the microphone, Tess checks the shared SD free-space threshold
+Before opening the microphone, Deskletto checks the shared SD free-space threshold
 and opens the temporary file exclusively. A 16-frame queue separates microphone
 delivery from card writes. Queue overflow or a failed write ends capture with
 an error. The upload worker verifies the file CRC before sending audio and

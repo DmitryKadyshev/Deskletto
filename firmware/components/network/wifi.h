@@ -27,6 +27,8 @@ bool wifi_time_ready(void);  // certificate validation requires synchronized wal
 // saved network. wifi_attempts() counts failed attempts since the last call.
 void wifi_try(const char *ssid, const char *password);
 int wifi_attempts(void);
+unsigned wifi_losses(void);
+uint8_t wifi_loss_reason(void);  // First disconnect of the last established link, before retries.
 uint8_t wifi_last_reason(void);  // wifi_err_reason_t of the last disconnect
 
 // Setup access point (WPA2). Clients = phones currently associated.

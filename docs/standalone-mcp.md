@@ -7,14 +7,14 @@ This is experimental Tess firmware with our Mascot face in place of the tesserac
 Tess with the modified Mascot face is the only supported target for Deskletto.
 Standalone MCP accepts only Tess. Plush is disabled in CMake, packaging, and USB installation.
 
-Tess serves the settings page at `http://KUBIK_IP:8080/`, eighteen tools at
+Deskletto serves the settings page at `http://KUBIK_IP:8080/`, eighteen tools at
 `/mcp` and the matching REST operations below. After Wi-Fi setup the web shell is
-available on Tess even without an MCP token. Without owner credentials the
+available on Deskletto even without an MCP token. Without owner credentials the
 device shows the address once after connecting. Use the numeric station IP.
 HTTP is unencrypted. Connect only on a trusted LAN.
 
 On first use sign in with `admin` / `admin`. Compare the six digits on your
-phone and Tess, release both buttons and hold KEY for one second. BOOT cancels.
+phone and Deskletto, release both buttons and hold KEY for one second. BOOT cancels.
 Within the 60-second pairing window, set a unique password (8–128 UTF-8 bytes).
 Subsequent logins use `admin` and that password. One owner session is active
 at a time. It expires after 30 minutes of inactivity. Choose **Log out** to end it.
@@ -66,7 +66,7 @@ milliseconds and gap count. A missing HTTP response can indicate a timeout.
 Subscribe opens the single event stream. The tab keeps the last 20 event names
 and local receipt times until logout or navigation. An SSE `agent` event with type
 `agent_status` signals a new agent status. Use Update after a disconnect.
-Restart Tess requires confirmation. Authenticated POST `/api/v1/reboot` accepts
+Restart Deskletto requires confirmation. Authenticated POST `/api/v1/reboot` accepts
 only `{"confirm":true}`. Voice activity, pending messages or busy storage return
 409. Reconnect after restart. The restart operation is REST-only.
 
@@ -183,7 +183,7 @@ Choose **Enable Standalone MCP** and copy the generated
 bearer token into your MCP client. The page requests a restart and checks the
 result. **Disable Standalone MCP** closes the endpoint and leaves USB setup
 available. Find the endpoint under **Settings → MCP**. Use **Settings → Status →
-Network → Wi-Fi** for the phone wizard on Kubik’s setup network. It saves Wi-Fi
+Network → Wi-Fi** for the phone wizard on the device’s setup network. It saves Wi-Fi
 profiles.
 
 For automation, the same bridge accepts an F_CONFIG command:
@@ -267,7 +267,7 @@ failures. These core tests do not emulate the ESP HTTP server or physical I/O.
 The standalone acceptance command builds and packages TESS, tests the Mascot
 layout and uses the pinned official SDK against a local test server.
 It sets MCP_SDK_DIR to the tools directory and also runs tools/p0-check.py.
-The latter also works against Tess on an isolated LAN:
+The latter also works against Deskletto on an isolated LAN:
 set KUBIK_TOKEN in the environment and run `python3 tools/p0-check.py KUBIK_IP`.
 It makes no actuator calls. Repeat after reconnect and check device diagnostics
 as described above. Native results cannot establish board stability.

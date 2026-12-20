@@ -48,9 +48,10 @@ def main():
                    "firmware/components/mcp/mcp_tools.c", "firmware/components/mcp/mcp_http.c", str(json / "cJSON.c")]
         subprocess.run([*flags, *sources, "-lm", "-o", exe], cwd=ROOT, check=True)
         subprocess.run([exe], cwd=ROOT, check=True)
+        agent = native_source(temporary, "agent_io", "agent_io_test", "/* PRODUCTION_AGENT_IO */")
         http_exe = str(Path(temporary) / "mcp-http-test")
         sources[0] = native_source(temporary, "standalone_mcp", "mcp_http_test", "/* PRODUCTION_STANDALONE_MCP */")
-        subprocess.run([*flags, *sources, "-Itests", "-Itests/owner_stubs",
+        subprocess.run([*flags, *sources, "-DSDK_AGENT", agent, "firmware/components/i18n/ui_text.c", "-Itests", "-Itests/owner_stubs",
                         "-Itests/settings_stubs", "-D_POSIX_C_SOURCE=200809L",
                         "-DESP_ERR_INVALID_RESPONSE=201", "-DESP_ERR_NVS_OPEN_FAILED=202", "-DESP_ERR_NVS_READ=203",
                         "firmware/components/api/owner_pair.c", "firmware/components/api/owner_credentials.c",
@@ -58,7 +59,6 @@ def main():
         subprocess.run([http_exe], cwd=ROOT, check=True)
         if os.environ.get("MCP_SDK_DIR"):
             subprocess.run(["python3", "tools/test-mcp-sdk.py", http_exe], cwd=ROOT, check=True)
-        agent = native_source(temporary, "agent_io", "agent_io_test", "/* PRODUCTION_AGENT_IO */")
         agent_exe = str(Path(temporary) / "agent-test")
         subprocess.run([*flags, agent, "firmware/components/i18n/ui_text.c", str(json / "cJSON.c"), "-lm", "-o", agent_exe], cwd=ROOT, check=True)
         subprocess.run([agent_exe], cwd=ROOT, check=True)
